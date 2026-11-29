@@ -36,6 +36,7 @@ import {
   submitRecommendationReview,
 } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { AIAdvisorPanel } from "./AIAdvisorPanel";
 
 interface Props {
   studentId: number;
@@ -45,7 +46,7 @@ interface Props {
 
 export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes" | "policies">("recommendations");
+  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes" | "policies" | "ai_assistant">("recommendations");
 
   // State
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
@@ -316,6 +317,18 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
           >
             <BookOpen className="w-3.5 h-3.5" />
             Policy Citations ({policyCitations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("ai_assistant")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              activeTab === "ai_assistant"
+                ? "bg-purple-600 text-white shadow-sm"
+                : "border border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+            AI Advisor Assistant
           </button>
         </div>
 
@@ -807,6 +820,18 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
             </div>
           )}
         </div>
+      )}
+
+      {/* =========================================================================
+          TAB 5: GENAI ADVISOR ASSISTANT (PHASE 8)
+         ========================================================================= */}
+      {activeTab === "ai_assistant" && (
+        <AIAdvisorPanel
+          studentId={studentId}
+          studentRef={studentRef}
+          riskTier={riskTier}
+          onNoteCreated={loadAll}
+        />
       )}
 
       {/* =========================================================================

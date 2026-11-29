@@ -716,3 +716,91 @@ export async function publishDocumentVersion(versionId: number): Promise<{ statu
   }
   return res.json();
 }
+
+// -------------------------------------------------------------
+// Phase 8: GenAI Advisor Assistant Types & API Clients
+// -------------------------------------------------------------
+
+export interface AIGenerationResponse {
+  run_id: number;
+  task_type: string;
+  output: string;
+  is_fallback: boolean;
+  validation_passed: boolean;
+  latency_ms: number;
+  policy_citations_count: number;
+  disclaimer: string;
+}
+
+export interface LLMRunItem {
+  id: number;
+  student_id: number;
+  user_id: number;
+  task_type: string;
+  prompt_hash: string;
+  prompt_template: string;
+  output_text: string;
+  validation_passed: boolean;
+  validation_notes?: string;
+  is_fallback: boolean;
+  latency_ms: number;
+  created_at: string;
+}
+
+export async function generateStudentAISummary(studentId: number, focusArea?: string): Promise<AIGenerationResponse> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/summary`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ focus_area: focusArea || null }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to generate AI summary");
+  }
+  return res.json();
+}
+
+export async function generateStudentOutreachDraft(studentId: number, channel?: string): Promise<AIGenerationResponse> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/draft-message`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ channel: channel || "email" }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to draft outreach message");
+  }
+  return res.json();
+}
+
+export async function explainStudentIntervention(studentId: number, interventionTitle: string): Promise<AIGenerationResponse> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/explain-intervention`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intervention_title: interventionTitle }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to explain intervention");
+  }
+  return res.json();
+}
+
+export async function askStudentAICaseQuestion(studentId: number, question: string): Promise<AIGenerationResponse> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to query AI advisor");
+  }
+  return res.json();
+}
+
+export async function fetchStudentLLMRuns(studentId: number): Promise<LLMRunItem[]> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/runs`);
+  if (!res.ok) throw new Error("Failed to load AI audit log");
+  return res.json();
+}

@@ -43,6 +43,7 @@ class User(Base):
     uploaded_batches = relationship("ImportBatch", back_populates="uploaded_by")
     fairness_reports = relationship("FairnessReport", back_populates="generated_by")
     created_document_versions = relationship("DocumentVersion", back_populates="created_by")
+    llm_runs = relationship("LLMRun", back_populates="user")
 
 
 class UserSession(Base):
@@ -127,6 +128,7 @@ class Student(Base):
     recommendations = relationship("Recommendation", back_populates="student", cascade="all, delete-orphan")
     interventions = relationship("Intervention", back_populates="student", cascade="all, delete-orphan")
     case_notes = relationship("CaseNote", back_populates="student", cascade="all, delete-orphan")
+    llm_runs = relationship("LLMRun", back_populates="student", cascade="all, delete-orphan")
 
 
 class StudentBackground(Base):
@@ -462,4 +464,30 @@ class RecommendationCitation(Base):
 
     recommendation = relationship("Recommendation", back_populates="citations")
     chunk = relationship("DocumentChunk", back_populates="citations")
+
+
+# ==============================================================================
+# GENAI ADVISOR ASSISTANT & RUN AUDIT TRAIL (PHASE 8)
+# ==============================================================================
+class LLMRun(Base):
+    """Immutable audit record of GenAI explanations, message drafting, and Q&A runs."""
+    __tablename__ = "llm_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    task_type = Column(String(32), nullable=False, index=True)  # summary, draft_message, explain_intervention, ask
+    prompt_hash = Column(String(64), nullable=False)
+    fields_sent_json = Column(Text, nullable=False)  # Audited allow-list features (guaranteed zero PII leakage)
+    prompt_template = Column(Text, nullable=False)
+    output_text = Column(Text, nullable=False)
+    validation_passed = Column(Boolean, default=True, nullable=False)
+    validation_notes = Column(Text, nullable=True)
+    is_fallback = Column(Boolean, default=False, nullable=False)
+    latency_ms = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="llm_runs")
+    user = relationship("User", back_populates="llm_runs")
+
 

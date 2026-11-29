@@ -1,3 +1,4 @@
+from .ai import router as ai_router
 from .auth import router as auth_router
 from .batch import router as batch_router
 from .governance import router as governance_router
@@ -10,6 +11,7 @@ from .students import router as students_router
 from .workflow import router as workflow_router
 
 __all__ = [
+    "ai_router",
     "health_router",
     "predict_router",
     "simulate_router",

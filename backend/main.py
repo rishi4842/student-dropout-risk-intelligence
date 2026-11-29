@@ -17,7 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.api import (auth_router, batch_router, governance_router,
+from backend.api import (ai_router, auth_router, batch_router, governance_router,
                          health_router, imports_router, knowledge_router,
                          predict_router, simulate_router, students_router,
                          workflow_router)
@@ -74,6 +74,7 @@ app.include_router(governance_router)
 app.include_router(workflow_router)
 app.include_router(imports_router)
 app.include_router(knowledge_router)
+app.include_router(ai_router)
 
 
 if __name__ == "__main__":
