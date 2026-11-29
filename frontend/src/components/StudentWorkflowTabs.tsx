@@ -8,6 +8,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Compass,
   FileText,
   Lock,
   Plus,
@@ -37,6 +38,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AIAdvisorPanel } from "./AIAdvisorPanel";
+import { ActionPlanPanel } from "./ActionPlanPanel";
 
 interface Props {
   studentId: number;
@@ -46,7 +48,7 @@ interface Props {
 
 export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes" | "policies" | "ai_assistant">("recommendations");
+  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes" | "policies" | "ai_assistant" | "action_plans">("recommendations");
 
   // State
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
@@ -329,6 +331,18 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
             AI Advisor Assistant
+          </button>
+
+          <button
+            onClick={() => setActiveTab("action_plans")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              activeTab === "action_plans"
+                ? "bg-indigo-600 text-white shadow-sm"
+                : "border border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5 text-indigo-400" />
+            Action Plans (Agent)
           </button>
         </div>
 
@@ -831,6 +845,18 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
           studentRef={studentRef}
           riskTier={riskTier}
           onNoteCreated={loadAll}
+        />
+      )}
+
+      {/* =========================================================================
+          TAB 6: CONTROLLED AGENT ACTION PLANS (PHASE 9)
+         ========================================================================= */}
+      {activeTab === "action_plans" && (
+        <ActionPlanPanel
+          studentId={studentId}
+          studentRef={studentRef}
+          riskTier={riskTier}
+          onInterventionsChanged={loadAll}
         />
       )}
 

@@ -44,6 +44,9 @@ class User(Base):
     fairness_reports = relationship("FairnessReport", back_populates="generated_by")
     created_document_versions = relationship("DocumentVersion", back_populates="created_by")
     llm_runs = relationship("LLMRun", back_populates="user")
+    agent_runs = relationship("AgentRun", back_populates="advisor")
+    created_action_plans = relationship("ActionPlan", foreign_keys="ActionPlan.created_by_user_id", back_populates="created_by")
+    reviewed_action_plans = relationship("ActionPlan", foreign_keys="ActionPlan.reviewer_user_id", back_populates="reviewer")
 
 
 class UserSession(Base):
@@ -129,6 +132,8 @@ class Student(Base):
     interventions = relationship("Intervention", back_populates="student", cascade="all, delete-orphan")
     case_notes = relationship("CaseNote", back_populates="student", cascade="all, delete-orphan")
     llm_runs = relationship("LLMRun", back_populates="student", cascade="all, delete-orphan")
+    agent_runs = relationship("AgentRun", back_populates="student", cascade="all, delete-orphan")
+    action_plans = relationship("ActionPlan", back_populates="student", cascade="all, delete-orphan")
 
 
 class StudentBackground(Base):
@@ -489,5 +494,66 @@ class LLMRun(Base):
 
     student = relationship("Student", back_populates="llm_runs")
     user = relationship("User", back_populates="llm_runs")
+
+
+# ==============================================================================
+# CONTROLLED AGENT ORCHESTRATOR & ACTION PLAN SYSTEM (PHASE 9)
+# ==============================================================================
+class AgentRun(Base):
+    """Execution trace of a multi-step advisor decision-support agent."""
+    __tablename__ = "agent_runs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    advisor_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String(32), default="running", nullable=False, index=True)  # running, completed, failed
+    total_steps = Column(Integer, default=0, nullable=False)
+    error_message = Column(Text, nullable=True)
+    started_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    completed_at = Column(DateTime, nullable=True)
+
+    student = relationship("Student", back_populates="agent_runs")
+    advisor = relationship("User", back_populates="agent_runs")
+    steps = relationship("AgentStep", back_populates="run", cascade="all, delete-orphan", order_by="AgentStep.step_number")
+    action_plans = relationship("ActionPlan", back_populates="run", cascade="all, delete-orphan")
+
+
+class AgentStep(Base):
+    """Immutable audit record of each atomic step executed by the agent."""
+    __tablename__ = "agent_steps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    run_id = Column(Integer, ForeignKey("agent_runs.id"), nullable=False, index=True)
+    step_number = Column(Integer, nullable=False)  # 1..8
+    step_name = Column(String(64), nullable=False)  # e.g., LOAD_CONTEXT, READ_PREDICTION, RETRIEVE_POLICIES
+    input_summary = Column(Text, nullable=False)
+    output_summary = Column(Text, nullable=False)
+    status = Column(String(32), default="completed", nullable=False)  # completed, failed, skipped
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    run = relationship("AgentRun", back_populates="steps")
+
+
+class ActionPlan(Base):
+    """Integrated advisor action plan draft synthesized by the agent, awaiting human review."""
+    __tablename__ = "action_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    agent_run_id = Column(Integer, ForeignKey("agent_runs.id"), nullable=False, index=True)
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String(32), default="pending_review", nullable=False, index=True)  # pending_review, approved, partially_approved, rejected
+    summary = Column(Text, nullable=False)
+    items_json = Column(Text, nullable=False)  # JSON array of proposed intervention items with rationale & policy citation
+    review_notes = Column(Text, nullable=True)
+    reviewer_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="action_plans")
+    run = relationship("AgentRun", back_populates="action_plans")
+    created_by = relationship("User", foreign_keys=[created_by_user_id], back_populates="created_action_plans")
+    reviewer = relationship("User", foreign_keys=[reviewer_user_id], back_populates="reviewed_action_plans")
+
 
 

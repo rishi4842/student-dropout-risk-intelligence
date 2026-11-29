@@ -804,3 +804,207 @@ export async function fetchStudentLLMRuns(studentId: number): Promise<LLMRunItem
   if (!res.ok) throw new Error("Failed to load AI audit log");
   return res.json();
 }
+
+// -------------------------------------------------------------
+// Phase 9: Controlled Agent & Action Plan Types & API Clients
+// -------------------------------------------------------------
+
+export interface ActionPlanItem {
+  item_id: number;
+  intervention_type_id: number;
+  intervention_code: string;
+  intervention_title: string;
+  category: string;
+  default_duration_weeks: number;
+  priority: string;
+  rationale: string;
+  policy_grounding: string;
+  status: "pending" | "approved" | "rejected";
+  review_note?: string;
+}
+
+export interface ActionPlanDetail {
+  id: number;
+  student_id: number;
+  agent_run_id: number;
+  created_by_user_id: number;
+  status: "pending_review" | "approved" | "partially_approved" | "rejected";
+  summary: string;
+  items: ActionPlanItem[];
+  review_notes?: string;
+  reviewer_user_id?: number;
+  reviewed_at?: string;
+  created_at: string;
+}
+
+export interface AgentStep {
+  id: number;
+  step_number: number;
+  step_name: string;
+  input_summary: string;
+  output_summary: string;
+  status: string;
+  created_at: string;
+}
+
+export interface AgentRunDetail {
+  id: number;
+  student_id: number;
+  advisor_user_id: number;
+  status: string;
+  total_steps: number;
+  error_message?: string;
+  started_at: string;
+  completed_at?: string;
+  steps: AgentStep[];
+}
+
+export async function prepareStudentActionPlan(studentId: number): Promise<any> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/agent/prepare-plan`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to prepare action plan");
+  }
+  return res.json();
+}
+
+export async function fetchStudentActionPlans(studentId: number): Promise<ActionPlanDetail[]> {
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/agent/action-plans`);
+  if (!res.ok) throw new Error("Failed to load student action plans");
+  return res.json();
+}
+
+export async function fetchAgentRunTrace(runId: number): Promise<AgentRunDetail> {
+  const res = await fetch(`${API_BASE}/api/agent/runs/${runId}`);
+  if (!res.ok) throw new Error("Failed to load agent run trace");
+  return res.json();
+}
+
+export async function reviewActionPlan(
+  planId: number,
+  decision: "approved" | "partially_approved" | "rejected",
+  justificationNote: string,
+  itemDecisions?: { item_id: number; status: string; note?: string }[]
+): Promise<any> {
+  const res = await fetch(`${API_BASE}/api/action-plans/${planId}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      decision,
+      justification_note: justificationNote,
+      item_decisions: itemDecisions || [],
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to submit action plan review");
+  }
+  return res.json();
+}
+
+// -------------------------------------------------------------
+// Phase 10: Outcome & Feedback Intelligence Types & API Clients
+// -------------------------------------------------------------
+
+export interface InterventionEfficacyItem {
+  intervention_type_id: number;
+  code: string;
+  title: string;
+  category: string;
+  sample_size: number;
+  is_suppressed: boolean;
+  retention_rate?: number;
+  avg_next_term_approved?: number;
+  avg_next_term_grade?: number;
+  suppression_note?: string;
+  association_statement?: string;
+}
+
+export interface InterventionEfficacyResponse {
+  total_outcomes_recorded: number;
+  minimum_privacy_threshold: number;
+  efficacy_by_intervention: InterventionEfficacyItem[];
+  governance_caveat: string;
+}
+
+export interface WorkflowVelocityResponse {
+  recommendations: {
+    total_generated: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    approval_rate: number;
+    override_rate: number;
+  };
+  action_plans: {
+    total_generated: number;
+    pending_review: number;
+    approved: number;
+    partially_approved: number;
+    rejected: number;
+  };
+  velocity: {
+    median_review_latency_hours: number;
+    target_service_level_hours: number;
+    compliance_status: string;
+  };
+}
+
+export interface SubgroupItem {
+  category: string;
+  group_name: string;
+  sample_size: number;
+  is_suppressed: boolean;
+  high_risk_flag_rate?: number;
+  intervention_coverage_rate?: number;
+}
+
+export interface SubgroupMonitoringResponse {
+  total_students_monitored: number;
+  privacy_threshold: number;
+  programs: SubgroupItem[];
+  age_cohorts: SubgroupItem[];
+  financial_cohorts: SubgroupItem[];
+}
+
+export interface FeatureDriftItem {
+  feature: string;
+  baseline_mean: number;
+  active_mean: number;
+  z_drift: number;
+}
+
+export interface DistributionDriftResponse {
+  overall_status: string;
+  max_z_drift: number;
+  cohort_sample_size: number;
+  evaluated_at: string;
+  drift_indicators: FeatureDriftItem[];
+  retraining_policy: string;
+}
+
+export async function fetchInterventionEfficacy(): Promise<InterventionEfficacyResponse> {
+  const res = await fetch(`${API_BASE}/api/analytics/outcomes`);
+  if (!res.ok) throw new Error("Failed to load intervention outcomes analytics");
+  return res.json();
+}
+
+export async function fetchWorkflowVelocity(): Promise<WorkflowVelocityResponse> {
+  const res = await fetch(`${API_BASE}/api/analytics/workflow`);
+  if (!res.ok) throw new Error("Failed to load advisor workflow velocity");
+  return res.json();
+}
+
+export async function fetchSubgroupMonitoring(): Promise<SubgroupMonitoringResponse> {
+  const res = await fetch(`${API_BASE}/api/analytics/subgroups`);
+  if (!res.ok) throw new Error("Failed to load subgroup equity monitoring");
+  return res.json();
+}
+
+export async function fetchDistributionDrift(): Promise<DistributionDriftResponse> {
+  const res = await fetch(`${API_BASE}/api/analytics/drift`);
+  if (!res.ok) throw new Error("Failed to load distribution drift metrics");
+  return res.json();
+}

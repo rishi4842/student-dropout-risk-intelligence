@@ -21,6 +21,7 @@ const BASE_NAV_ITEMS = [
   { href: "/what-if", label: "What-If Lab" },
   { href: "/batch", label: "Batch Triage" },
   { href: "/knowledge", label: "Knowledge Base" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/governance", label: "Governance" },
 ];
 
