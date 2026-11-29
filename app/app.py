@@ -1100,7 +1100,7 @@ with tab_gov:
         {"Metric": "Dropout Recall @ Cutoff", "Early Warning (Sem 1)": "89.4% (254/284)", "Full Curriculum (Sem 1 & 2)": "86.6% (246/284)"},
         {"Metric": "Dropout Precision @ Cutoff", "Early Warning (Sem 1)": "59.3%", "Full Curriculum (Sem 1 & 2)": "64.2%"},
         {"Metric": "Cost reduction vs flag nobody", "Early Warning (Sem 1)": "77.2%", "Full Curriculum (Sem 1 & 2)": "77.0%"},
-        {"Metric": "Cost reduction vs flag all", "Early Warning (Sem 1)": "~46.0%", "Full Curriculum (Sem 1 & 2)": "~44.0%"},
+        {"Metric": "Cost reduction vs flag all", "Early Warning (Sem 1)": "46.1%", "Full Curriculum (Sem 1 & 2)": "45.6%"},
     ])
     st.dataframe(perf_df, hide_index=True, use_container_width=True)
 
