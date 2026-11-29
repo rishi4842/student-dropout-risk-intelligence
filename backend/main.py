@@ -16,8 +16,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.api import (batch_router, governance_router, health_router,
-                         predict_router, simulate_router)
+from backend.api import (auth_router, batch_router, governance_router,
+                         health_router, predict_router, simulate_router,
+                         students_router)
 from backend.core import (CORS_ORIGINS, ENVIRONMENT, HOST, PORT, artifacts,
                           dataset_df, verify_model_checksums)
 
@@ -51,6 +52,8 @@ app.add_middleware(
 
 # Register modular routers
 app.include_router(health_router)
+app.include_router(auth_router)
+app.include_router(students_router)
 app.include_router(predict_router)
 app.include_router(simulate_router)
 app.include_router(batch_router)

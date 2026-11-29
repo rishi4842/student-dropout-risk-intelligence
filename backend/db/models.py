@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for institutional student records, predictions, and governance."""
+"""SQLAlchemy ORM models for institutional student records, authentication, access control, and governance."""
 import datetime
 from sqlalchemy import (Boolean, Column, DateTime, Float, ForeignKey, Integer,
                         String, Text)
@@ -7,6 +7,96 @@ from sqlalchemy.orm import relationship
 from backend.db.session import Base
 
 
+# ==============================================================================
+# AUTHENTICATION & ACCESS CONTROL (PHASE 3)
+# ==============================================================================
+class UserRole:
+    SUPER_ADMIN = "super_admin"
+    ADMIN = "admin"
+    ADVISOR = "advisor"
+    COUNSELOR = "counselor"
+
+    ALL_ROLES = [SUPER_ADMIN, ADMIN, ADVISOR, COUNSELOR]
+
+
+class User(Base):
+    """Institutional staff user entity."""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(64), unique=True, index=True, nullable=False)
+    email = Column(String(128), unique=True, index=True, nullable=False)
+    hashed_password = Column(String(256), nullable=False)
+    role = Column(String(32), nullable=False)  # UserRole
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    # Relationships
+    sessions = relationship("UserSession", back_populates="user", cascade="all, delete-orphan")
+    assigned_students = relationship("StudentAdvisorAssignment", back_populates="advisor", cascade="all, delete-orphan")
+    counselor_referrals = relationship("StudentCounselorReferral", back_populates="counselor", cascade="all, delete-orphan")
+    audit_logs = relationship("AuditLog", back_populates="user")
+
+
+class UserSession(Base):
+    """Server-side user session (revocable, HTTP-only cookie store)."""
+    __tablename__ = "user_sessions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_token = Column(String(128), unique=True, index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="sessions")
+
+
+class StudentAdvisorAssignment(Base):
+    """Caseload isolation: maps academic advisor to assigned students."""
+    __tablename__ = "student_advisor_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    advisor_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    assigned_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="advisor_assignments")
+    advisor = relationship("User", back_populates="assigned_students")
+
+
+class StudentCounselorReferral(Base):
+    """Caseload isolation: maps student to referred counselor/support staff."""
+    __tablename__ = "student_counselor_referrals"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    counselor_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    reason = Column(String(256), nullable=False)
+    referred_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="counselor_referrals")
+    counselor = relationship("User", back_populates="counselor_referrals")
+
+
+class AuditLog(Base):
+    """Immutable audit trail of system access and actions."""
+    __tablename__ = "audit_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    action = Column(String(64), nullable=False, index=True)
+    resource_type = Column(String(64), nullable=False)
+    resource_id = Column(String(64), nullable=True)
+    detail_json = Column(Text, nullable=True)
+    ip_address = Column(String(45), nullable=True)
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    user = relationship("User", back_populates="audit_logs")
+
+
+# ==============================================================================
+# STUDENT CORE ENTITIES (PHASE 2)
+# ==============================================================================
 class Student(Base):
     """Core student entity."""
     __tablename__ = "students"
@@ -24,6 +114,9 @@ class Student(Base):
     financials = relationship("FinancialStatus", back_populates="student", cascade="all, delete-orphan")
     context = relationship("CohortContext", back_populates="student", uselist=False, cascade="all, delete-orphan")
     predictions = relationship("RiskPrediction", back_populates="student", cascade="all, delete-orphan")
+
+    advisor_assignments = relationship("StudentAdvisorAssignment", back_populates="student", cascade="all, delete-orphan")
+    counselor_referrals = relationship("StudentCounselorReferral", back_populates="student", cascade="all, delete-orphan")
 
 
 class StudentBackground(Base):
@@ -127,7 +220,7 @@ class RiskPrediction(Base):
     risk = Column(Float, nullable=False)
     tier = Column(String(16), nullable=False)
     raw_p = Column(Float, nullable=False)
-    input_snapshot = Column(Text, nullable=False)  # JSON snapshot of inputs
+    input_snapshot = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     student = relationship("Student", back_populates="predictions")
@@ -141,6 +234,6 @@ class Explanation(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     prediction_id = Column(Integer, ForeignKey("risk_predictions.id"), nullable=False, unique=True)
-    factors_json = Column(Text, nullable=False)  # JSON list of top SHAP factors
+    factors_json = Column(Text, nullable=False)
 
     prediction = relationship("RiskPrediction", back_populates="explanation")
