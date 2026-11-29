@@ -275,11 +275,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab("recommendations")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "recommendations"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "recommendations"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Clock className="w-3.5 h-3.5" />
             Recommendations & Review ({recommendations.length})
@@ -287,11 +286,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
           <button
             onClick={() => setActiveTab("interventions")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "interventions"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "interventions"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             Interventions & Outcomes ({interventions.length})
@@ -299,11 +297,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
           <button
             onClick={() => setActiveTab("notes")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "notes"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "notes"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <FileText className="w-3.5 h-3.5" />
             Case Notes ({caseNotes.length})
@@ -311,11 +308,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
           <button
             onClick={() => setActiveTab("policies")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "policies"
-                ? "bg-blue-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "policies"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
             Policy Citations ({policyCitations.length})
@@ -323,11 +319,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
           <button
             onClick={() => setActiveTab("ai_assistant")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "ai_assistant"
-                ? "bg-purple-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "ai_assistant"
+              ? "bg-purple-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-purple-400" />
             AI Advisor Assistant
@@ -558,11 +553,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
                       <div className="flex items-center gap-2">
                         <span
-                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                            isCompleted
-                              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200"
-                              : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200"
-                          }`}
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${isCompleted
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200"
+                            : "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200"
+                            }`}
                         >
                           Status: {inv.status.toUpperCase()}
                         </span>
@@ -713,11 +707,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
               {caseNotes.map((note) => (
                 <div
                   key={note.id}
-                  className={`p-4 rounded-xl border transition-colors ${
-                    note.is_confidential
-                      ? "border-purple-200 dark:border-purple-900 bg-purple-50/40 dark:bg-purple-950/20"
-                      : "border-border bg-card"
-                  }`}
+                  className={`p-4 rounded-xl border transition-colors ${note.is_confidential
+                    ? "border-purple-200 dark:border-purple-900 bg-purple-50/40 dark:bg-purple-950/20"
+                    : "border-border bg-card"
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
@@ -906,11 +899,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
                 <button
                   type="submit"
                   disabled={actionLoading || reviewModal.note.trim().length < 5}
-                  className={`px-4 py-2 rounded-lg text-white text-xs font-medium transition-colors shadow-sm disabled:opacity-50 ${
-                    reviewModal.decision === "approved"
-                      ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-red-600 hover:bg-red-700"
-                  }`}
+                  className={`px-4 py-2 rounded-lg text-white text-xs font-medium transition-colors shadow-sm disabled:opacity-50 ${reviewModal.decision === "approved"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-red-600 hover:bg-red-700"
+                    }`}
                 >
                   {actionLoading ? "Submitting..." : `Confirm ${reviewModal.decision.toUpperCase()}`}
                 </button>

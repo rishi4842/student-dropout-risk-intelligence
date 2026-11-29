@@ -44,6 +44,12 @@ app = FastAPI(
 )
 
 
+@app.get("/health", tags=["System"])
+def root_health():
+    """Top-level health check for load balancer and infrastructure probes."""
+    return {"status": "ok", "version": "2.1.0", "integrity_verified": verify_model_checksums()}
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     """Sanitize all unhandled exceptions to prevent stack trace or internal detail leakage."""
