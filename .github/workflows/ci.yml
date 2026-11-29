@@ -1,0 +1,51 @@
+name: Institutional Quality & ML Regression Gate
+
+on:
+  push:
+    branches: [ main, feature/* ]
+  pull_request:
+    branches: [ main, feature/* ]
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    env:
+      MPLCONFIGDIR: /tmp/matplotlib
+      ENVIRONMENT: test
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install System Dependencies
+        run: |
+          mkdir -p /tmp/matplotlib
+          python -m pip install --upgrade pip
+
+      - name: Install Project Dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-backend.txt
+          pip install -r requirements-test.txt
+
+      - name: Verify Model SHA-256 Checksums
+        run: |
+          sha256sum -c models/checksums.sha256
+
+      - name: Seed Database
+        run: |
+          python -m backend.db.seed
+
+      - name: Verify 4,424-Row ML Regression Baseline
+        run: |
+          python backend/db/verify_ml_baseline.py
+
+      - name: Run Full Pytest Regression Suite
+        run: |
+          pytest -v tests/

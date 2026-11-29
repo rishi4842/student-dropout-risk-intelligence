@@ -8,6 +8,17 @@ from src.domain import friendly_feature_label
 from src.predict import TIER_ACTIONS, score_student
 
 
+# Protected demographic attributes filtered from advisor-facing SHAP display
+# (ML model calculations, weights, and feature vectors remain 100% frozen and untouched)
+PROTECTED_ATTRIBUTES = {
+    "Gender",
+    "Marital status",
+    "Nacionality",
+    "International",
+    "Educational special needs",
+}
+
+
 def validate_student_input(values: Dict[str, Any], required_features: List[str]) -> Dict[str, Any]:
     """Strictly validate student profile. Rejects missing fields and impossible ranges."""
     if not values:
@@ -108,13 +119,15 @@ def score_student_profile(tag: str, raw_values: Dict[str, Any]) -> Dict[str, Any
         "Graduate": round(p_grad, 4)
     }
 
-    # Format SHAP contributions for clean display
+    # Format SHAP contributions for clean display (filter protected attributes from advisor display)
     contrib = res["contributions"]
+    display_contrib = contrib[~contrib.index.isin(PROTECTED_ATTRIBUTES)]
+
     top_items = []
-    for f in contrib.head(8).index:
+    for f in display_contrib.head(8).index:
         v = vals.get(f, 0)
         display_label = friendly_feature_label(f, v)
-        impact = float(contrib[f])
+        impact = float(display_contrib[f])
         top_items.append({
             "feature": f,
             "display": display_label,
@@ -122,11 +135,11 @@ def score_student_profile(tag: str, raw_values: Dict[str, Any]) -> Dict[str, Any
             "direction": "Increases Risk" if impact > 0 else "Reduces Risk"
         })
 
-    if len(contrib) > 8:
-        rest_val = float(contrib.iloc[8:].sum())
+    if len(display_contrib) > 8:
+        rest_val = float(display_contrib.iloc[8:].sum())
         top_items.append({
             "feature": "other",
-            "display": f"{len(contrib) - 8} Other Features Combined",
+            "display": f"{len(display_contrib) - 8} Other Features Combined",
             "impact": round(rest_val, 4),
             "direction": "Increases Risk" if rest_val > 0 else "Reduces Risk"
         })

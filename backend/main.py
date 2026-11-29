@@ -13,8 +13,9 @@ sys.path.insert(0, str(ROOT))
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from backend.api import (auth_router, batch_router, governance_router,
                          health_router, predict_router, simulate_router,
@@ -25,12 +26,12 @@ from backend.core import (CORS_ORIGINS, ENVIRONMENT, HOST, PORT, artifacts,
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Verify model integrity upon startup."""
+    """Verify model integrity upon startup. Halts startup if tampering detected."""
     is_valid = verify_model_checksums()
     if is_valid:
         print("✓ All model checksums verified against models/checksums.sha256")
     else:
-        print("⚠ WARNING: One or more model files did not match their official SHA-256 checksum!")
+        raise RuntimeError("CRITICAL SECURITY ERROR: One or more model files failed SHA-256 integrity verification.")
     yield
 
 
@@ -40,6 +41,17 @@ app = FastAPI(
     version="2.1.0",
     lifespan=lifespan
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Sanitize all unhandled exceptions to prevent stack trace or internal detail leakage."""
+    import logging
+    logging.getLogger("uvicorn.error").error(f"Unhandled error on {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Incident logged for institutional review."}
+    )
 
 # CORS middleware for Next.js frontend
 app.add_middleware(

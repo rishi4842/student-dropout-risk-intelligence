@@ -33,6 +33,13 @@ def list_advisor_triage_queue(
 ):
     """Retrieve prioritized triage queue of at-risk students within the staff member's caseload."""
     queue = get_advisor_triage_queue(db, current_user, limit=limit)
+    record_audit_log(
+        db=db,
+        user=current_user,
+        action="READ_TRIAGE_QUEUE",
+        resource_type="caseload",
+        detail={"limit": limit, "count": len(queue)},
+    )
     return [TriageStudentItem(**item) for item in queue]
 
 
@@ -64,6 +71,13 @@ def get_student_recommendations(
 ):
     """Retrieve all recommendations (pending and reviewed) for a student, enforcing caseload isolation."""
     verify_student_access(current_user, student_id, db)
+    record_audit_log(
+        db=db,
+        user=current_user,
+        action="READ_RECOMMENDATIONS",
+        resource_type="student",
+        resource_id=str(student_id),
+    )
 
     recs = (
         db.query(Recommendation)
@@ -153,6 +167,11 @@ def submit_recommendation_review(
 
     # Enforce caseload access to the target student
     verify_student_access(current_user, rec.student_id, db)
+    if current_user.role not in [UserRole.ADVISOR, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access forbidden: Only Academic Advisors and Administrators can review intervention recommendations."
+        )
 
     review = review_recommendation(
         db=db,
@@ -188,6 +207,13 @@ def list_student_interventions(
 ):
     """Retrieve all assigned interventions for a student."""
     verify_student_access(current_user, student_id, db)
+    record_audit_log(
+        db=db,
+        user=current_user,
+        action="READ_INTERVENTIONS",
+        resource_type="student",
+        resource_id=str(student_id),
+    )
 
     interventions = (
         db.query(Intervention)
@@ -238,6 +264,11 @@ def assign_manual_intervention(
 ):
     """Manually assign an intervention from the catalogue."""
     verify_student_access(current_user, student_id, db)
+    if current_user.role not in [UserRole.ADVISOR, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access forbidden: Only Academic Advisors and Administrators can assign manual interventions."
+        )
 
     intervention = create_manual_intervention(
         db=db,
@@ -284,6 +315,11 @@ def record_outcome_for_intervention(
         raise HTTPException(status_code=404, detail=f"Intervention ID {intervention_id} not found.")
 
     verify_student_access(current_user, intervention.student_id, db)
+    if current_user.role not in [UserRole.ADVISOR, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=403,
+            detail="Access forbidden: Only Academic Advisors and Administrators can record intervention outcomes."
+        )
 
     outcome = record_intervention_outcome(
         db=db,
@@ -326,6 +362,13 @@ def list_student_case_notes(
 ):
     """Retrieve case notes for a student. Non-counselor advisors cannot view confidential notes."""
     verify_student_access(current_user, student_id, db)
+    record_audit_log(
+        db=db,
+        user=current_user,
+        action="READ_CASE_NOTES",
+        resource_type="student",
+        resource_id=str(student_id),
+    )
 
     notes = get_case_notes_for_student(db, student_id, current_user)
     return [
