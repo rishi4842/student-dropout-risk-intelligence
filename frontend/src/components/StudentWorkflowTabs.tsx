@@ -330,11 +330,10 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
           <button
             onClick={() => setActiveTab("action_plans")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              activeTab === "action_plans"
-                ? "bg-indigo-600 text-white shadow-sm"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "action_plans"
+              ? "bg-indigo-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
           >
             <Compass className="w-3.5 h-3.5 text-indigo-400" />
             Action Plans (Agent)
