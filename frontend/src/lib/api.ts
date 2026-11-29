@@ -611,3 +611,108 @@ export async function fetchAuditLogs(limit: number = 100): Promise<AuditLogRecor
   if (!res.ok) throw new Error("Failed to fetch audit log trail");
   return res.json();
 }
+
+// =============================================================================
+// PHASE 7: RAG KNOWLEDGE BASE & POLICY CITATION APIs
+// =============================================================================
+
+export interface DocumentVersionItem {
+  id: number;
+  version_tag: string;
+  effective_date: string;
+  status: string;
+  created_at: string;
+  chunks_count: number;
+}
+
+export interface DocumentItem {
+  id: number;
+  title: string;
+  category: string;
+  owner_dept: string;
+  role_visibility: string;
+  is_synthetic: boolean;
+  created_at: string;
+  versions: DocumentVersionItem[];
+}
+
+export interface PolicyCitationItem {
+  chunk_id: number;
+  document_id: number;
+  document_title: string;
+  version_tag: string;
+  category: string;
+  section_heading: string;
+  clause_number?: string;
+  effective_date: string;
+  content: string;
+  relevance_score: number;
+  is_synthetic: boolean;
+}
+
+export interface SearchKnowledgeResponse {
+  status: string;
+  query?: string;
+  count: number;
+  message?: string;
+  citations: PolicyCitationItem[];
+}
+
+export async function fetchKnowledgeDocuments(category?: string): Promise<DocumentItem[]> {
+  const url = category && category !== "all"
+    ? `${API_BASE}/api/knowledge/documents?category=${category}`
+    : `${API_BASE}/api/knowledge/documents`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Failed to load knowledge base documents");
+  return res.json();
+}
+
+export async function searchKnowledgePolicies(
+  query: string,
+  category?: string,
+  limit: number = 5,
+  minRelevance: number = 0.35
+): Promise<SearchKnowledgeResponse> {
+  let url = `${API_BASE}/api/knowledge/search?q=${encodeURIComponent(query)}&limit=${limit}&min_relevance=${minRelevance}`;
+  if (category && category !== "all") {
+    url += `&category=${encodeURIComponent(category)}`;
+  }
+  const res = await fetch(url);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Knowledge search failed");
+  }
+  return res.json();
+}
+
+export async function createKnowledgeDocument(data: {
+  title: string;
+  category: string;
+  owner_dept?: string;
+  role_visibility?: string;
+  version_tag: string;
+  effective_date: string;
+  content: string;
+}): Promise<DocumentItem> {
+  const res = await fetch(`${API_BASE}/api/knowledge/documents`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to create document");
+  }
+  return res.json();
+}
+
+export async function publishDocumentVersion(versionId: number): Promise<{ status: string }> {
+  const res = await fetch(`${API_BASE}/api/knowledge/versions/${versionId}/publish`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to publish version");
+  }
+  return res.json();
+}

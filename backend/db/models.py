@@ -42,6 +42,7 @@ class User(Base):
     recorded_outcomes = relationship("Outcome", back_populates="recorded_by")
     uploaded_batches = relationship("ImportBatch", back_populates="uploaded_by")
     fairness_reports = relationship("FairnessReport", back_populates="generated_by")
+    created_document_versions = relationship("DocumentVersion", back_populates="created_by")
 
 
 class UserSession(Base):
@@ -285,6 +286,7 @@ class Recommendation(Base):
     suggested_intervention = relationship("InterventionType", back_populates="recommendations")
     review = relationship("Review", back_populates="recommendation", uselist=False, cascade="all, delete-orphan")
     intervention = relationship("Intervention", back_populates="recommendation", uselist=False)
+    citations = relationship("RecommendationCitation", back_populates="recommendation", cascade="all, delete-orphan")
 
 
 class Review(Base):
@@ -394,3 +396,70 @@ class FairnessReport(Base):
 
     model_version = relationship("ModelVersion", back_populates="fairness_reports")
     generated_by = relationship("User", back_populates="fairness_reports")
+
+
+# ==============================================================================
+# RAG KNOWLEDGE BASE & POLICY CITATION SYSTEM (PHASE 7)
+# ==============================================================================
+class Document(Base):
+    """Institutional academic, financial, attendance, and welfare regulation document."""
+    __tablename__ = "documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(256), nullable=False)
+    category = Column(String(64), nullable=False, index=True)  # academic, financial, attendance, counselling, regulations
+    owner_dept = Column(String(128), default="Academic Affairs", nullable=False)
+    role_visibility = Column(String(32), default="all", nullable=False)  # all, advisor, counselor, admin
+    is_synthetic = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    versions = relationship("DocumentVersion", back_populates="document", cascade="all, delete-orphan")
+
+
+class DocumentVersion(Base):
+    """Specific revision of an institutional policy with effective dates and publication state."""
+    __tablename__ = "document_versions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    document_id = Column(Integer, ForeignKey("documents.id"), nullable=False, index=True)
+    version_tag = Column(String(32), nullable=False)  # e.g., v1.0, v2.1
+    effective_date = Column(String(32), nullable=False)  # e.g., 2026-09-01
+    status = Column(String(32), default="published", nullable=False, index=True)  # draft, published, archived
+    created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    document = relationship("Document", back_populates="versions")
+    created_by = relationship("User", back_populates="created_document_versions")
+    chunks = relationship("DocumentChunk", back_populates="version", cascade="all, delete-orphan")
+
+
+class DocumentChunk(Base):
+    """Chunked policy passage with section heading, clause number, and vector embedding."""
+    __tablename__ = "document_chunks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    version_id = Column(Integer, ForeignKey("document_versions.id"), nullable=False, index=True)
+    section_heading = Column(String(256), nullable=False)
+    clause_number = Column(String(64), nullable=True)  # e.g., Section 3.2, Article 14
+    content = Column(Text, nullable=False)
+    token_count = Column(Integer, default=0, nullable=False)
+    embedding_json = Column(Text, nullable=True)  # Dense vector representation stored as JSON float array
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    version = relationship("DocumentVersion", back_populates="chunks")
+    citations = relationship("RecommendationCitation", back_populates="chunk", cascade="all, delete-orphan")
+
+
+class RecommendationCitation(Base):
+    """Exact policy clause citation linked to an advisor recommendation or action."""
+    __tablename__ = "recommendation_citations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    recommendation_id = Column(Integer, ForeignKey("recommendations.id"), nullable=True, index=True)
+    chunk_id = Column(Integer, ForeignKey("document_chunks.id"), nullable=False, index=True)
+    relevance_score = Column(Float, default=1.0, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    recommendation = relationship("Recommendation", back_populates="citations")
+    chunk = relationship("DocumentChunk", back_populates="citations")
+

@@ -12,6 +12,7 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  Search,
   Shield,
   Sparkles,
   UserCheck,
@@ -21,6 +22,7 @@ import {
   CaseNote,
   Intervention,
   InterventionType,
+  PolicyCitationItem,
   Recommendation,
   assignManualIntervention,
   createCaseNote,
@@ -30,6 +32,7 @@ import {
   fetchStudentRecommendations,
   generateStudentRecommendations,
   recordInterventionOutcome,
+  searchKnowledgePolicies,
   submitRecommendationReview,
 } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -42,7 +45,7 @@ interface Props {
 
 export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes">("recommendations");
+  const [activeTab, setActiveTab] = useState<"recommendations" | "interventions" | "notes" | "policies">("recommendations");
 
   // State
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
@@ -52,6 +55,11 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Policy Retrieval State
+  const [policyCitations, setPolicyCitations] = useState<PolicyCitationItem[]>([]);
+  const [policyQuery, setPolicyQuery] = useState("");
+  const [policyLoading, setPolicyLoading] = useState(false);
 
   // Review Modal State
   const [reviewModal, setReviewModal] = useState<{
@@ -132,9 +140,23 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
     }
   };
 
+  const loadPolicies = async (queryText?: string) => {
+    const q = queryText || (riskTier === "High" ? "academic probation minimum credits tutoring" : "tuition payment relief and degree progression");
+    try {
+      setPolicyLoading(true);
+      const res = await searchKnowledgePolicies(q, undefined, 4);
+      setPolicyCitations(res.citations || []);
+    } catch {
+      setPolicyCitations([]);
+    } finally {
+      setPolicyLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadAll();
-  }, [studentId]);
+    loadPolicies();
+  }, [studentId, riskTier]);
 
   const handleGenerateProposals = async () => {
     setActionLoading(true);
@@ -282,6 +304,18 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
           >
             <FileText className="w-3.5 h-3.5" />
             Case Notes ({caseNotes.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("policies")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              activeTab === "policies"
+                ? "bg-blue-600 text-white shadow-sm"
+                : "border border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Policy Citations ({policyCitations.length})
           </button>
         </div>
 
@@ -676,6 +710,98 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
                     </div>
                   </div>
                   <p className="text-xs text-foreground whitespace-pre-line leading-relaxed">{note.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================================================
+          TAB 4: RAG POLICY CONTEXT & INSTITUTIONAL CITATIONS
+         ========================================================================= */}
+      {activeTab === "policies" && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-blue-500" />
+                Institutional Regulatory Grounding (RAG Policy Citations)
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Exact citations retrieved from published institutional policy documents to support advisor decision-making. No student PII is transmitted to the search engine.
+              </p>
+            </div>
+
+            <div className="flex gap-2 pt-1">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={policyQuery}
+                  onChange={(e) => setPolicyQuery(e.target.value)}
+                  placeholder="Search policy topic (e.g. tuition debt clearance, academic probation, tutoring criteria)..."
+                  className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-border bg-background text-foreground"
+                />
+              </div>
+              <button
+                onClick={() => loadPolicies(policyQuery)}
+                disabled={policyLoading}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 transition-colors"
+              >
+                {policyLoading ? "Retrieving..." : "Search Regulations"}
+              </button>
+            </div>
+          </div>
+
+          {policyLoading ? (
+            <div className="text-center py-8 text-xs text-muted-foreground">Retrieving policy citations...</div>
+          ) : policyCitations.length === 0 ? (
+            <div className="p-6 rounded-xl border border-border bg-card text-center space-y-2">
+              <AlertTriangle className="w-6 h-6 text-amber-500 mx-auto" />
+              <p className="text-xs font-semibold text-foreground">No Institutional Policy Found</p>
+              <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+                No published regulations cleared the minimum relevance threshold (0.35). Advisors must consult departmental leadership for novel exception cases.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3">
+              {policyCitations.map((c) => (
+                <div key={c.chunk_id} className="p-4 rounded-xl border border-border bg-card space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-bold text-foreground">{c.document_title}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold bg-muted text-muted-foreground border border-border">
+                          {c.version_tag}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded uppercase font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                          {c.category}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-1">
+                        {c.section_heading} {c.clause_number ? `(${c.clause_number})` : ""}
+                      </h4>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                        {Math.round(c.relevance_score * 100)}% Match
+                      </span>
+                      <div className="text-[10px] text-muted-foreground mt-0.5">Eff: {c.effective_date}</div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-muted/30 border border-border text-xs text-foreground font-mono leading-relaxed whitespace-pre-line">
+                    {c.content}
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-0.5">
+                    <span>Chunk Reference: #{c.chunk_id}</span>
+                    <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
+                      Synthetic Benchmark Regulation
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

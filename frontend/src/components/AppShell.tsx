@@ -20,6 +20,7 @@ const BASE_NAV_ITEMS = [
   { href: "/", label: "Cohort Overview" },
   { href: "/what-if", label: "What-If Lab" },
   { href: "/batch", label: "Batch Triage" },
+  { href: "/knowledge", label: "Knowledge Base" },
   { href: "/governance", label: "Governance" },
 ];
 
