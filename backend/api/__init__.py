@@ -1,0 +1,13 @@
+from .batch import router as batch_router
+from .governance import router as governance_router
+from .health import router as health_router
+from .predict import router as predict_router
+from .simulate import router as simulate_router
+
+__all__ = [
+    "health_router",
+    "predict_router",
+    "simulate_router",
+    "batch_router",
+    "governance_router",
+]
