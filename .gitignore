@@ -30,6 +30,11 @@ dist/
 .coverage
 htmlcov/
 
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
 # Logs
 *.log
 npm-debug.log*
