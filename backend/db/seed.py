@@ -151,6 +151,67 @@ def seed_database(reset: bool = True):
 
         db.commit()
         print(f"✓ Successfully seeded {len(X_te)} students and predictions.")
+
+        # 3. Seed standard intervention types
+        from backend.services.intervention_service import seed_default_intervention_types
+        seed_default_intervention_types(db)
+        print("✓ Successfully seeded intervention catalogue.")
+
+        # 4. Seed demo institutional staff accounts
+        from backend.core.security import hash_password
+        from backend.db.models import (StudentAdvisorAssignment,
+                                       StudentCounselorReferral, User, UserRole)
+
+        staff_data = [
+            ("superadmin", "superadmin@institution.edu", "AdminPass123!", UserRole.SUPER_ADMIN),
+            ("admin", "admin@institution.edu", "AdminPass123!", UserRole.ADMIN),
+            ("advisor1", "advisor1@institution.edu", "AdvisorPass123!", UserRole.ADVISOR),
+            ("counselor1", "counselor1@institution.edu", "counselor1@institution.edu", UserRole.COUNSELOR),
+        ]
+        users = {}
+        for username, email, pwd, role in staff_data:
+            existing = db.query(User).filter(User.username == username).first()
+            if not existing:
+                u = User(
+                    username=username,
+                    email=email,
+                    hashed_password=hash_password(pwd),
+                    role=role,
+                    is_active=True
+                )
+                db.add(u)
+                db.flush()
+                users[username] = u
+            else:
+                users[username] = existing
+
+        # Assign first 25 students to advisor1
+        first_students = db.query(Student).order_by(Student.id.asc()).limit(25).all()
+        adv = users.get("advisor1")
+        if adv:
+            for s in first_students:
+                if not db.query(StudentAdvisorAssignment).filter(
+                    StudentAdvisorAssignment.student_id == s.id,
+                    StudentAdvisorAssignment.advisor_user_id == adv.id
+                ).first():
+                    db.add(StudentAdvisorAssignment(student_id=s.id, advisor_user_id=adv.id))
+
+        # Refer students 20-25 to counselor1
+        coun = users.get("counselor1")
+        if coun:
+            for s in first_students[20:25]:
+                if not db.query(StudentCounselorReferral).filter(
+                    StudentCounselorReferral.student_id == s.id,
+                    StudentCounselorReferral.counselor_user_id == coun.id
+                ).first():
+                    db.add(StudentCounselorReferral(
+                        student_id=s.id,
+                        counselor_user_id=coun.id,
+                        reason="Academic distress referral"
+                    ))
+
+        db.commit()
+        print("✓ Successfully seeded staff accounts and initial caseload assignments.")
     finally:
         db.close()
 

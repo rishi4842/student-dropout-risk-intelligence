@@ -2,6 +2,7 @@
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.core.artifacts import artifacts
@@ -36,19 +37,15 @@ def list_students(
 
     if current_user.role == UserRole.ADVISOR:
         # Advisors see only their assigned students
-        assigned_ids = (
-            db.query(StudentAdvisorAssignment.student_id)
-            .filter(StudentAdvisorAssignment.advisor_user_id == current_user.id)
-            .subquery()
+        assigned_ids = select(StudentAdvisorAssignment.student_id).where(
+            StudentAdvisorAssignment.advisor_user_id == current_user.id
         )
         query = query.filter(Student.id.in_(assigned_ids))
 
     elif current_user.role == UserRole.COUNSELOR:
         # Counselors see only students referred to support
-        referred_ids = (
-            db.query(StudentCounselorReferral.student_id)
-            .filter(StudentCounselorReferral.counselor_user_id == current_user.id)
-            .subquery()
+        referred_ids = select(StudentCounselorReferral.student_id).where(
+            StudentCounselorReferral.counselor_user_id == current_user.id
         )
         query = query.filter(Student.id.in_(referred_ids))
 

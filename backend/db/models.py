@@ -36,6 +36,10 @@ class User(Base):
     assigned_students = relationship("StudentAdvisorAssignment", back_populates="advisor", cascade="all, delete-orphan")
     counselor_referrals = relationship("StudentCounselorReferral", back_populates="counselor", cascade="all, delete-orphan")
     audit_logs = relationship("AuditLog", back_populates="user")
+    reviews = relationship("Review", back_populates="reviewer")
+    assigned_interventions = relationship("Intervention", back_populates="assigned_by")
+    case_notes = relationship("CaseNote", back_populates="author")
+    recorded_outcomes = relationship("Outcome", back_populates="recorded_by")
 
 
 class UserSession(Base):
@@ -117,6 +121,9 @@ class Student(Base):
 
     advisor_assignments = relationship("StudentAdvisorAssignment", back_populates="student", cascade="all, delete-orphan")
     counselor_referrals = relationship("StudentCounselorReferral", back_populates="student", cascade="all, delete-orphan")
+    recommendations = relationship("Recommendation", back_populates="student", cascade="all, delete-orphan")
+    interventions = relationship("Intervention", back_populates="student", cascade="all, delete-orphan")
+    case_notes = relationship("CaseNote", back_populates="student", cascade="all, delete-orphan")
 
 
 class StudentBackground(Base):
@@ -237,3 +244,114 @@ class Explanation(Base):
     factors_json = Column(Text, nullable=False)
 
     prediction = relationship("RiskPrediction", back_populates="explanation")
+
+
+# ==============================================================================
+# ADVISOR WORKFLOW & INTERVENTION SYSTEM (PHASE 4 - HUMAN-IN-THE-LOOP)
+# ==============================================================================
+class InterventionType(Base):
+    """Institutional catalogue of approved interventions."""
+    __tablename__ = "intervention_types"
+
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(64), unique=True, index=True, nullable=False)
+    title = Column(String(128), nullable=False)
+    category = Column(String(32), nullable=False)  # academic, financial, wellbeing, administrative
+    description = Column(Text, nullable=True)
+    default_duration_weeks = Column(Integer, default=4, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    recommendations = relationship("Recommendation", back_populates="suggested_intervention")
+    interventions = relationship("Intervention", back_populates="intervention_type")
+
+
+class Recommendation(Base):
+    """Algorithmic recommendation proposed by rule-engine or manual advisor referral."""
+    __tablename__ = "recommendations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    suggested_intervention_id = Column(Integer, ForeignKey("intervention_types.id"), nullable=False, index=True)
+    source = Column(String(32), default="rule_engine", nullable=False)  # rule_engine, manual
+    risk_tier = Column(String(16), nullable=False)
+    rationale = Column(Text, nullable=False)
+    status = Column(String(32), default="pending", nullable=False)  # pending, approved, rejected, applied
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="recommendations")
+    suggested_intervention = relationship("InterventionType", back_populates="recommendations")
+    review = relationship("Review", back_populates="recommendation", uselist=False, cascade="all, delete-orphan")
+    intervention = relationship("Intervention", back_populates="recommendation", uselist=False)
+
+
+class Review(Base):
+    """Human-in-the-loop audit record: advisor review decision on a recommendation."""
+    __tablename__ = "reviews"
+
+    id = Column(Integer, primary_key=True, index=True)
+    recommendation_id = Column(Integer, ForeignKey("recommendations.id"), nullable=False, unique=True, index=True)
+    reviewer_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    decision = Column(String(32), nullable=False)  # approved, rejected
+    justification_note = Column(Text, nullable=False)
+    reviewed_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    recommendation = relationship("Recommendation", back_populates="review")
+    reviewer = relationship("User", back_populates="reviews")
+    intervention = relationship("Intervention", back_populates="review", uselist=False)
+
+
+class Intervention(Base):
+    """Active or historical student intervention assignment."""
+    __tablename__ = "interventions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    intervention_type_id = Column(Integer, ForeignKey("intervention_types.id"), nullable=False, index=True)
+    recommendation_id = Column(Integer, ForeignKey("recommendations.id"), nullable=True, index=True)
+    review_id = Column(Integer, ForeignKey("reviews.id"), nullable=True, index=True)
+    assigned_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    status = Column(String(32), default="planned", nullable=False)  # planned, active, completed, cancelled
+    start_date = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+    completion_date = Column(DateTime, nullable=True)
+    notes = Column(Text, nullable=True)
+
+    student = relationship("Student", back_populates="interventions")
+    intervention_type = relationship("InterventionType", back_populates="interventions")
+    recommendation = relationship("Recommendation", back_populates="intervention")
+    review = relationship("Review", back_populates="intervention")
+    assigned_by = relationship("User", back_populates="assigned_interventions")
+    outcome = relationship("Outcome", back_populates="intervention", uselist=False, cascade="all, delete-orphan")
+
+
+class CaseNote(Base):
+    """Student advisory case notes with confidential protection for wellbeing/counseling."""
+    __tablename__ = "case_notes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False, index=True)
+    author_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    is_confidential = Column(Boolean, default=False, nullable=False)  # True = counselor/admin only
+    title = Column(String(128), nullable=True)
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    student = relationship("Student", back_populates="case_notes")
+    author = relationship("User", back_populates="case_notes")
+
+
+class Outcome(Base):
+    """Recorded outcome tracking intervention effectiveness in subsequent term."""
+    __tablename__ = "outcomes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    intervention_id = Column(Integer, ForeignKey("interventions.id"), nullable=False, unique=True, index=True)
+    recorded_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    next_term_enrolled = Column(Integer, default=0, nullable=False)
+    next_term_approved = Column(Integer, default=0, nullable=False)
+    next_term_grade = Column(Float, default=0.0, nullable=False)
+    retained_status = Column(String(32), nullable=False)  # retained, dropped_out, graduated
+    evaluation_notes = Column(Text, nullable=True)
+    recorded_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    intervention = relationship("Intervention", back_populates="outcome")
+    recorded_by = relationship("User", back_populates="recorded_outcomes")

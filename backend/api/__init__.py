@@ -5,6 +5,7 @@ from .health import router as health_router
 from .predict import router as predict_router
 from .simulate import router as simulate_router
 from .students import router as students_router
+from .workflow import router as workflow_router
 
 __all__ = [
     "health_router",
@@ -14,4 +15,5 @@ __all__ = [
     "governance_router",
     "auth_router",
     "students_router",
+    "workflow_router",
 ]
