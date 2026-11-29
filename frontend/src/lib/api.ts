@@ -452,3 +452,162 @@ export async function fetchSampleBatch(tag: "early" | "full" = "early", n: numbe
   if (!res.ok) throw new Error("Failed to sample batch cohort");
   return res.json();
 }
+
+// =============================================================================
+// PHASE 6: IMPORTS, AUDITING & GOVERNANCE APIs
+// =============================================================================
+
+export interface ImportValidationErrorItem {
+  row_number: number;
+  error: string;
+}
+
+export interface ImportValidationResult {
+  filename: string;
+  total_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  is_ready_for_import: boolean;
+  errors: { row_number: number; error: string }[];
+}
+
+export interface ImportBatchRecord {
+  id: number;
+  batch_ref: string;
+  filename: string;
+  uploaded_by_username: string;
+  total_rows: number;
+  valid_rows: number;
+  invalid_rows: number;
+  status: string;
+  error_summary?: string;
+  created_at: string;
+}
+
+export interface SubgroupFairnessMetric {
+  feature: string;
+  raw_value: string;
+  label: string;
+  sample_size: number;
+  dropout_rate: number;
+  recall_tpr: number;
+  false_alarm_fpr: number;
+  flagged_share: number;
+  disparate_impact_ratio: number | null;
+  four_fifths_compliance: string;
+}
+
+export interface FairnessReportResponse {
+  tag: string;
+  model_version: string;
+  model_sha256: string;
+  report_id: number | null;
+  metrics: SubgroupFairnessMetric[];
+}
+
+export interface AdvisorCaseloadItem {
+  id: number;
+  username: string;
+  email: string;
+  is_active: boolean;
+  caseload_count: number;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  user_id?: number;
+  username: string;
+  action: string;
+  resource_type: string;
+  resource_id?: string;
+  detail_json?: string;
+  ip_address?: string;
+  timestamp: string;
+}
+
+export async function validateImportCsv(file: File): Promise<ImportValidationResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_BASE}/api/imports/validate`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Validation failed");
+  }
+  return res.json();
+}
+
+export async function uploadImportCsv(file: File): Promise<ImportBatchRecord> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch(`${API_BASE}/api/imports/upload`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "CSV Ingestion failed");
+  }
+  return res.json();
+}
+
+export async function listImportBatches(): Promise<ImportBatchRecord[]> {
+  const res = await fetch(`${API_BASE}/api/imports/batches`);
+  if (!res.ok) throw new Error("Failed to load historical import batches");
+  return res.json();
+}
+
+export async function fetchFairnessReport(tag: string = "early"): Promise<FairnessReportResponse> {
+  const res = await fetch(`${API_BASE}/api/governance/fairness?tag=${tag}`);
+  if (!res.ok) throw new Error("Failed to load subgroup fairness report");
+  return res.json();
+}
+
+export async function listAdminUsers(): Promise<User[]> {
+  const res = await fetch(`${API_BASE}/api/admin/users`);
+  if (!res.ok) throw new Error("Failed to list staff accounts");
+  return res.json();
+}
+
+export async function createAdminUser(data: {
+  username: string;
+  email: string;
+  password: string;
+  role: string;
+}): Promise<User> {
+  const res = await fetch(`${API_BASE}/api/admin/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to provision staff account");
+  }
+  return res.json();
+}
+
+export async function toggleUserActive(userId: number): Promise<User> {
+  const res = await fetch(`${API_BASE}/api/admin/users/${userId}/toggle-active`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update account status");
+  }
+  return res.json();
+}
+
+export async function fetchAdvisorsWithCaseload(): Promise<AdvisorCaseloadItem[]> {
+  const res = await fetch(`${API_BASE}/api/admin/advisors`);
+  if (!res.ok) throw new Error("Failed to fetch advisor caseloads");
+  return res.json();
+}
+
+export async function fetchAuditLogs(limit: number = 100): Promise<AuditLogRecord[]> {
+  const res = await fetch(`${API_BASE}/api/admin/audit-log?limit=${limit}`);
+  if (!res.ok) throw new Error("Failed to fetch audit log trail");
+  return res.json();
+}

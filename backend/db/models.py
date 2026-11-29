@@ -40,6 +40,8 @@ class User(Base):
     assigned_interventions = relationship("Intervention", back_populates="assigned_by")
     case_notes = relationship("CaseNote", back_populates="author")
     recorded_outcomes = relationship("Outcome", back_populates="recorded_by")
+    uploaded_batches = relationship("ImportBatch", back_populates="uploaded_by")
+    fairness_reports = relationship("FairnessReport", back_populates="generated_by")
 
 
 class UserSession(Base):
@@ -214,6 +216,7 @@ class ModelVersion(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
 
     predictions = relationship("RiskPrediction", back_populates="model_version")
+    fairness_reports = relationship("FairnessReport", back_populates="model_version")
 
 
 class RiskPrediction(Base):
@@ -355,3 +358,39 @@ class Outcome(Base):
 
     intervention = relationship("Intervention", back_populates="outcome")
     recorded_by = relationship("User", back_populates="recorded_outcomes")
+
+
+# ==============================================================================
+# DATA IMPORT & GOVERNANCE AUDITING (PHASE 6)
+# ==============================================================================
+class ImportBatch(Base):
+    """Institutional batch data ingestion audit record."""
+    __tablename__ = "import_batches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    batch_ref = Column(String(64), unique=True, index=True, nullable=False)
+    uploaded_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    filename = Column(String(256), nullable=False)
+    total_rows = Column(Integer, default=0, nullable=False)
+    valid_rows = Column(Integer, default=0, nullable=False)
+    invalid_rows = Column(Integer, default=0, nullable=False)
+    status = Column(String(32), default="completed", nullable=False)  # completed, failed, partially_imported
+    error_summary = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    uploaded_by = relationship("User", back_populates="uploaded_batches")
+
+
+class FairnessReport(Base):
+    """Subgroup fairness and bias audit metrics across demographic cohorts."""
+    __tablename__ = "fairness_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    model_version_id = Column(Integer, ForeignKey("model_versions.id"), nullable=False, index=True)
+    generated_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    tag = Column(String(16), nullable=False)  # early, full
+    metrics_json = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, nullable=False)
+
+    model_version = relationship("ModelVersion", back_populates="fairness_reports")
+    generated_by = relationship("User", back_populates="fairness_reports")

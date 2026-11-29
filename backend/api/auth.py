@@ -158,6 +158,60 @@ def create_user(
     return new_user
 
 
+@router.post("/admin/users/{user_id}/toggle-active", response_model=UserResponse)
+def toggle_user_active(
+    user_id: int,
+    current_user: User = Depends(require_role(UserRole.SUPER_ADMIN, UserRole.ADMIN)),
+    db: Session = Depends(get_db)
+):
+    """Activate or deactivate a staff member account."""
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=404, detail="Staff account not found.")
+
+    if target_user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Cannot toggle active status on own account.")
+
+    if current_user.role == UserRole.ADMIN and target_user.role in [UserRole.SUPER_ADMIN, UserRole.ADMIN]:
+        raise HTTPException(status_code=403, detail="Administrators cannot modify SuperAdmin or Admin accounts.")
+
+    target_user.is_active = not target_user.is_active
+    db.commit()
+    db.refresh(target_user)
+
+    record_audit_log(
+        db=db,
+        user=current_user,
+        action="TOGGLE_USER_ACTIVE",
+        resource_type="user",
+        resource_id=str(target_user.id),
+        detail={"target_username": target_user.username, "new_active_status": target_user.is_active}
+    )
+
+    return target_user
+
+
+@router.get("/admin/advisors")
+def list_advisors_with_caseload(
+    current_user: User = Depends(require_role(UserRole.SUPER_ADMIN, UserRole.ADMIN)),
+    db: Session = Depends(get_db)
+):
+    """List all advisors with current caseload counts for student distribution."""
+    from backend.db.models import StudentAdvisorAssignment
+    advisors = db.query(User).filter(User.role == UserRole.ADVISOR).all()
+    results = []
+    for a in advisors:
+        count = db.query(StudentAdvisorAssignment).filter(StudentAdvisorAssignment.advisor_user_id == a.id).count()
+        results.append({
+            "id": a.id,
+            "username": a.username,
+            "email": a.email,
+            "is_active": a.is_active,
+            "caseload_count": count
+        })
+    return results
+
+
 @router.get("/admin/audit-log", response_model=List[AuditLogItem])
 def view_audit_log(
     limit: int = 100,

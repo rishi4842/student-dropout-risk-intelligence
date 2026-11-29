@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { href: "/triage", label: "Triage Queue" },
   { href: "/student", label: "Risk Assessment" },
   { href: "/", label: "Cohort Overview" },
@@ -28,6 +28,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const [darkMode, setDarkMode] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const isAdmin = user?.role === "super_admin" || user?.role === "admin";
+  const navItems = [
+    ...BASE_NAV_ITEMS,
+    ...(isAdmin
+      ? [
+          { href: "/import", label: "SIS Import" },
+          { href: "/admin", label: "Admin" },
+        ]
+      : []),
+  ];
 
   const toggleTheme = () => {
     const next = !darkMode;
@@ -59,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Center: Horizontal Navigation */}
           <nav className="hidden md:flex items-center gap-6 h-full" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
@@ -127,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Top Dropdown Menu */}
         {mobileOpen && (
           <nav className="md:hidden border-t border-border bg-card px-4 py-3 space-y-1" aria-label="Mobile navigation">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
