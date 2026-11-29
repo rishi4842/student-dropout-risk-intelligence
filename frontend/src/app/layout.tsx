@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 import { StudentProvider } from "@/context/StudentContext";
 import { AppShell } from "@/components/AppShell";
 
@@ -17,9 +18,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="font-sans bg-background text-foreground antialiased">
-        <StudentProvider>
-          <AppShell>{children}</AppShell>
-        </StudentProvider>
+        <AuthProvider>
+          <StudentProvider>
+            <AppShell>{children}</AppShell>
+          </StudentProvider>
+        </AuthProvider>
       </body>
     </html>
   );

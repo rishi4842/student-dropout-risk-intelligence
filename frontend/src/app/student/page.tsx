@@ -5,11 +5,13 @@ import { motion } from "framer-motion";
 import {
   fetchRandomStudent,
   predictStudent,
+  fetchStudentDetails,
   PredictResponse,
 } from "@/lib/api";
 import { formatPercent, getTierColor } from "@/lib/utils";
 import { useStudent } from "@/context/StudentContext";
-import { RefreshCw, BarChart3, Sliders } from "lucide-react";
+import { RefreshCw, BarChart3, Sliders, Clock } from "lucide-react";
+import { StudentWorkflowTabs } from "@/components/StudentWorkflowTabs";
 import {
   BarChart,
   Bar,
@@ -43,8 +45,35 @@ export default function StudentDeepDivePage() {
 
   const [prediction, setPrediction] = useState<PredictResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"explain" | "edit">("explain");
+  const [activeTab, setActiveTab] = useState<"explain" | "workflow" | "edit">("explain");
   const [actionsOpen, setActionsOpen] = useState(false);
+  const [studentId, setStudentId] = useState<number>(1);
+  const [studentRef, setStudentRef] = useState<string>("DEMO-TEST-0001");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const idParam = params.get("id");
+      if (idParam) {
+        const parsed = parseInt(idParam, 10);
+        if (!isNaN(parsed)) {
+          setStudentId(parsed);
+          setStudentRef(`DEMO-TEST-${String(parsed).padStart(4, "0")}`);
+          setActiveTab("workflow");
+          fetchStudentDetails(parsed, tag)
+            .then((data) => {
+              if (data?.features) {
+                setStudentValues(data.features);
+              }
+              if (data?.prediction) {
+                setPrediction(data.prediction);
+              }
+            })
+            .catch((e) => console.error("Error loading student details:", e));
+        }
+      }
+    }
+  }, [tag]);
 
   const handleResetProfile = () => {
     if (!metadata) return;
@@ -241,6 +270,17 @@ export default function StudentDeepDivePage() {
               Risk Assessment
             </button>
             <button
+              onClick={() => setActiveTab("workflow")}
+              className={`px-3 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                activeTab === "workflow"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Advisor Workflow
+            </button>
+            <button
               onClick={() => setActiveTab("edit")}
               className={`px-3 py-1.5 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 activeTab === "edit"
@@ -249,7 +289,7 @@ export default function StudentDeepDivePage() {
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
-              Student Profile
+              Profile Sandbox
             </button>
           </div>
         </div>
@@ -528,6 +568,14 @@ export default function StudentDeepDivePage() {
               </div>
             </div>
           </div>
+        </div>
+      ) : activeTab === "workflow" ? (
+        <div className="pt-2">
+          <StudentWorkflowTabs
+            studentId={studentId}
+            studentRef={studentRef}
+            riskTier={prediction.tier}
+          />
         </div>
       ) : (
         /* Student Profile Studio (4 logical sections, 2-column layout) */
