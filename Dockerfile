@@ -55,10 +55,10 @@ COPY --from=node_builder /app/frontend /app/frontend
 RUN chmod +x scripts/start_production.sh
 
 # Expose default HTTP port
-EXPOSE 3000
+EXPOSE 8080
 
 ENV ENVIRONMENT=production
-ENV PORT=3000
+ENV PORT=8080
 ENV BACKEND_INTERNAL_URL=http://127.0.0.1:8000
 
 # Start unified production platform
