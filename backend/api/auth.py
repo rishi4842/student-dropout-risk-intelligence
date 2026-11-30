@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from backend.core.auth import (get_current_user, record_audit_log,
                                require_role)
+from backend.core.config import ENVIRONMENT
 from backend.core.security import (SESSION_COOKIE_NAME,
                                    SESSION_MAX_AGE_SECONDS,
                                    generate_session_token, hash_password,
@@ -49,13 +50,14 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
     db.commit()
 
     # Set secure HTTP-only SameSite cookie
+    cookie_secure = ENVIRONMENT == "production" or os.getenv("COOKIE_SECURE", "false").lower() == "true"
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
         max_age=SESSION_MAX_AGE_SECONDS,
         httponly=True,
         samesite="lax",
-        secure=False  # True in production HTTPS
+        secure=cookie_secure
     )
 
     record_audit_log(
