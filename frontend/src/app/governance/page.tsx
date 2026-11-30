@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { fetchGovernance, fetchFairnessReport, FairnessReportResponse } from "@/lib/api";
-import { formatPercent } from "@/lib/utils";
+import { formatPercent, formatNumber } from "@/lib/utils";
 import { useStudent } from "@/context/StudentContext";
 import {
   ShieldCheck,
@@ -90,10 +90,12 @@ export default function GovernancePage() {
     .map((row: any) => {
       const labelMap = SUBGROUP_LABELS[row.feature] || {};
       const friendly = labelMap[String(row.value)] || `${row.feature}=${row.value}`;
+      const rec = typeof row.recall_on_dropouts === "number" ? Number((row.recall_on_dropouts * 100).toFixed(1)) : 0;
+      const fa = typeof row.false_alarm_rate === "number" ? Number((row.false_alarm_rate * 100).toFixed(1)) : 0;
       return {
-        group: `${friendly} (n=${row.n})`,
-        Recall: Number((row.recall_on_dropouts * 100).toFixed(1)),
-        "False Alarm": Number((row.false_alarm_rate * 100).toFixed(1)),
+        group: `${friendly} (n=${row.n ?? 0})`,
+        Recall: rec,
+        "False Alarm": fa,
       };
     });
 
@@ -192,23 +194,23 @@ export default function GovernancePage() {
             <tbody className="divide-y divide-border">
               <tr>
                 <td className="py-2.5 px-4 font-medium">Test Set ROC-AUC</td>
-                <td className="py-2.5 px-4 text-right font-mono font-semibold">{early.roc_auc.toFixed(3)}</td>
-                <td className="py-2.5 px-4 text-right font-mono font-semibold">{full.roc_auc.toFixed(3)}</td>
+                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatNumber(early?.dropout_roc_auc ?? early?.roc_auc, 3)}</td>
+                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatNumber(full?.dropout_roc_auc ?? full?.roc_auc, 3)}</td>
               </tr>
               <tr>
                 <td className="py-2.5 px-4 font-medium">Decision Threshold</td>
-                <td className="py-2.5 px-4 text-right font-mono">{early.threshold.toFixed(3)}</td>
-                <td className="py-2.5 px-4 text-right font-mono">{full.threshold.toFixed(3)}</td>
+                <td className="py-2.5 px-4 text-right font-mono">{formatNumber(early?.at_chosen_threshold?.threshold ?? early?.threshold, 3)}</td>
+                <td className="py-2.5 px-4 text-right font-mono">{formatNumber(full?.at_chosen_threshold?.threshold ?? full?.threshold, 3)}</td>
               </tr>
               <tr>
                 <td className="py-2.5 px-4 font-medium">Dropout Recall (Sensitivity)</td>
-                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatPercent(early.recall)}</td>
-                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatPercent(full.recall)}</td>
+                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatPercent(early?.at_chosen_threshold?.recall ?? early?.recall)}</td>
+                <td className="py-2.5 px-4 text-right font-mono font-semibold">{formatPercent(full?.at_chosen_threshold?.recall ?? full?.recall)}</td>
               </tr>
               <tr>
                 <td className="py-2.5 px-4 font-medium">Flagged Caseload Share</td>
-                <td className="py-2.5 px-4 text-right font-mono">{formatPercent(early.flagged_share)}</td>
-                <td className="py-2.5 px-4 text-right font-mono">{formatPercent(full.flagged_share)}</td>
+                <td className="py-2.5 px-4 text-right font-mono">{formatPercent(early?.at_chosen_threshold?.flagged_share ?? early?.flagged_share)}</td>
+                <td className="py-2.5 px-4 text-right font-mono">{formatPercent(full?.at_chosen_threshold?.flagged_share ?? full?.flagged_share)}</td>
               </tr>
               <tr>
                 <td className="py-2.5 px-4 font-medium">Expected Cost Reduction vs Nobody Flagged</td>
@@ -260,18 +262,18 @@ export default function GovernancePage() {
                     <td className="py-2 px-4 font-medium text-foreground">{m.feature}</td>
                     <td className="py-2 px-4 text-muted-foreground">{m.label}</td>
                     <td className="py-2 px-4 text-right font-mono">{m.sample_size}</td>
-                    <td className="py-2 px-4 text-right font-mono">{(m.dropout_rate * 100).toFixed(1)}%</td>
+                    <td className="py-2 px-4 text-right font-mono">{formatPercent(m.dropout_rate)}</td>
                     <td className="py-2 px-4 text-right font-mono font-semibold text-blue-600">
-                      {(m.recall_tpr * 100).toFixed(1)}%
+                      {formatPercent(m.recall_tpr)}
                     </td>
                     <td className="py-2 px-4 text-right font-mono text-amber-600">
-                      {(m.false_alarm_fpr * 100).toFixed(1)}%
+                      {formatPercent(m.false_alarm_fpr)}
                     </td>
                     <td className="py-2 px-4 text-right font-mono font-semibold">
-                      {(m.flagged_share * 100).toFixed(1)}%
+                      {formatPercent(m.flagged_share)}
                     </td>
                     <td className="py-2 px-4 text-right font-mono">
-                      {m.disparate_impact_ratio !== null ? m.disparate_impact_ratio.toFixed(2) : "—"}
+                      {formatNumber(m.disparate_impact_ratio, 2)}
                     </td>
                     <td className="py-2 px-4 text-center">
                       <span

@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { formatPercent, getTierColor } from "@/lib/utils";
 import { useStudent } from "@/context/StudentContext";
+import { useAuth } from "@/context/AuthContext";
 import { RefreshCw, BarChart3, Sliders, Clock, SlidersHorizontal } from "lucide-react";
 import { StudentWorkflowTabs } from "@/components/StudentWorkflowTabs";
 import {
@@ -32,6 +33,7 @@ const PRESET_DESCRIPTIONS: Record<string, string> = {
 };
 
 export default function StudentDeepDivePage() {
+  const { user } = useAuth();
   const {
     tag,
     setTag,
@@ -221,6 +223,22 @@ export default function StudentDeepDivePage() {
       transition={{ duration: 0.2 }}
       className="space-y-6"
     >
+      {!user && (
+        <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="text-muted-foreground">
+              <strong className="text-foreground">Demonstration Preview Mode:</strong> You are viewing simulated student risk parameters. Sign in with an authorized advisor account to access live caseload records, generate AI briefs, and synthesize action plans.
+            </span>
+          </div>
+          <Link
+            href="/login"
+            className="self-start sm:self-auto px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-black hover:bg-amber-400 transition"
+          >
+            Sign In
+          </Link>
+        </div>
+      )}
       {/* Breadcrumb + Top Section */}
       <div className="space-y-4 pb-5 border-b border-border">
         <div className="text-xs text-muted-foreground">

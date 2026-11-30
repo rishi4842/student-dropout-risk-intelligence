@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -13,6 +14,7 @@ import {
   FileText,
   HelpCircle,
   History,
+  Lock,
   Mail,
   MessageSquare,
   RefreshCw,
@@ -31,6 +33,7 @@ import {
   generateStudentAISummary,
   generateStudentOutreachDraft,
 } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 interface Props {
   studentId: number;
@@ -40,6 +43,7 @@ interface Props {
 }
 
 export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated }: Props) {
+  const { user, isLoading: authLoading } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState<"brief" | "outreach" | "explain" | "qa" | "audit">("brief");
 
   // State for outputs
@@ -143,10 +147,11 @@ export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated 
   };
 
   const loadAuditHistory = async () => {
+    if (!user) return;
     setAuditLoading(true);
     try {
       const runs = await fetchStudentLLMRuns(studentId);
-      setAuditRuns(runs);
+      setAuditRuns(runs || []);
     } catch (err: any) {
       setError(err.message || "Failed to load AI audit log.");
     } finally {
@@ -155,10 +160,10 @@ export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated 
   };
 
   useEffect(() => {
-    if (activeSubTab === "audit") {
+    if (activeSubTab === "audit" && user) {
       loadAuditHistory();
     }
-  }, [activeSubTab, studentId]);
+  }, [activeSubTab, studentId, user]);
 
   return (
     <div className="space-y-6">
@@ -182,7 +187,27 @@ export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated 
         </div>
       </div>
 
-      {/* Global Notifications */}
+      {!user && !authLoading ? (
+        <div className="rounded-xl border border-dashed border-border bg-card/50 p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-purple-500/10 text-purple-500 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-foreground">Advisor Authentication Required</h4>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              Generating student diagnostic briefs, personalized outreach drafts, and intervention explanations require an authenticated advisor session.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition"
+          >
+            Sign In as Advisor to Use AI Tools
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Global Notifications */}
       {error && (
         <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-center justify-between">
           <span>{error}</span>
@@ -635,6 +660,8 @@ export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated 
             </div>
           )}
         </div>
+      )}
+        </>
       )}
     </div>
   );

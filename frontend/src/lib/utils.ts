@@ -5,8 +5,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatPercent(val: number): string {
-  return `${(val * 100).toFixed(1)}%`;
+export function formatPercent(val: unknown, decimals: number = 1, fallback: string = "—"): string {
+  if (val === null || val === undefined || typeof val !== "number" || isNaN(val)) {
+    return fallback;
+  }
+  return `${(val * 100).toFixed(decimals)}%`;
+}
+
+export function formatNumber(val: unknown, decimals: number = 3, fallback: string = "—"): string {
+  if (val === null || val === undefined || typeof val !== "number" || isNaN(val)) {
+    return fallback;
+  }
+  return val.toFixed(decimals);
 }
 
 export function getTierColor(tier: string) {

@@ -119,7 +119,7 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
   });
 
   const loadAll = async () => {
-    if (!studentId) return;
+    if (!studentId || !user) return;
     setLoading(true);
     setError(null);
     try {
@@ -159,7 +159,7 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
   useEffect(() => {
     loadAll();
     loadPolicies();
-  }, [studentId, riskTier]);
+  }, [studentId, riskTier, user]);
 
   const handleGenerateProposals = async () => {
     setActionLoading(true);

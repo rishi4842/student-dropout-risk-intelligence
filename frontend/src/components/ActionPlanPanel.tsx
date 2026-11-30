@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -16,6 +17,7 @@ import {
   FileText,
   HelpCircle,
   ListChecks,
+  Lock,
   Play,
   RefreshCw,
   Shield,
@@ -33,6 +35,7 @@ import {
   prepareStudentActionPlan,
   reviewActionPlan,
 } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 
 interface Props {
   studentId: number;
@@ -47,6 +50,7 @@ export function ActionPlanPanel({
   riskTier,
   onInterventionsChanged,
 }: Props) {
+  const { user, isLoading: authLoading } = useAuth();
   const [plans, setPlans] = useState<ActionPlanDetail[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -64,11 +68,12 @@ export function ActionPlanPanel({
   const [traceLoading, setTraceLoading] = useState(false);
 
   const loadPlans = async () => {
+    if (!user) return;
     setLoading(true);
     setError(null);
     try {
       const data = await fetchStudentActionPlans(studentId);
-      setPlans(data);
+      setPlans(data || []);
     } catch (err: any) {
       setError(err.message || "Failed to load action plans.");
     } finally {
@@ -77,10 +82,10 @@ export function ActionPlanPanel({
   };
 
   useEffect(() => {
-    if (studentId) {
+    if (studentId && user) {
       loadPlans();
     }
-  }, [studentId]);
+  }, [studentId, user]);
 
   const handlePreparePlan = async () => {
     setActionLoading(true);
@@ -175,69 +180,89 @@ export function ActionPlanPanel({
         </div>
       </div>
 
-      {/* Notifications */}
-      {error && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="font-semibold underline ml-2">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {/* Header Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
-        <div>
-          <h4 className="text-sm font-semibold flex items-center gap-2">
-            <ListChecks className="w-4 h-4 text-indigo-400" />
-            Synthesized Action Plans ({plans.length})
-          </h4>
-          <p className="text-xs text-muted-foreground">
-            Multi-step intervention packages compiled from predictive signals and institutional rules.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={loadPlans}
-            disabled={loading}
-            className="p-1.5 rounded border border-border bg-card hover:bg-muted text-xs inline-flex items-center gap-1"
+      {!user && !authLoading ? (
+        <div className="rounded-xl border border-dashed border-border bg-card/50 p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6" />
+          </div>
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold text-foreground">Advisor Authentication Required</h4>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              Synthesizing automated action plans, verifying 8-step sequencer traces, and authorizing interventions require an active advisor session.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            Sync
-          </button>
-          <button
-            onClick={handlePreparePlan}
-            disabled={actionLoading}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Play className={`w-3.5 h-3.5 ${actionLoading ? "animate-spin" : ""}`} />
-            {actionLoading ? "Executing 8 Steps..." : "Run Agent: Prepare Action Plan"}
-          </button>
-        </div>
-      </div>
-
-      {/* Plans List */}
-      {loading ? (
-        <div className="text-center py-10 text-xs text-muted-foreground">Loading action plans...</div>
-      ) : plans.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground text-xs space-y-3">
-          <Compass className="w-10 h-10 mx-auto text-indigo-400/50" />
-          <p className="font-semibold text-foreground">No Action Plans Generated Yet</p>
-          <p className="text-[11px] max-w-md mx-auto">
-            Click "Run Agent: Prepare Action Plan" to trigger the multi-step sequencer. The agent will analyze TreeSHAP
-            factors, evaluate catalogue eligibility, link policy citations, and present a draft for your review.
-          </p>
+            Sign In as Advisor to Review Plans
+          </Link>
         </div>
       ) : (
-        <div className="space-y-6">
+        <>
+          {/* Notifications */}
+          {error && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-xs flex items-center justify-between">
+              <span>{error}</span>
+              <button onClick={() => setError(null)} className="font-semibold underline ml-2">
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>{successMsg}</span>
+            </div>
+          )}
+
+          {/* Header Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
+            <div>
+              <h4 className="text-sm font-semibold flex items-center gap-2">
+                <ListChecks className="w-4 h-4 text-indigo-400" />
+                Synthesized Action Plans ({plans.length})
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Multi-step intervention packages compiled from predictive signals and institutional rules.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={loadPlans}
+                disabled={loading}
+                className="p-1.5 rounded border border-border bg-card hover:bg-muted text-xs inline-flex items-center gap-1"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+                Sync
+              </button>
+              <button
+                onClick={handlePreparePlan}
+                disabled={actionLoading}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <Play className={`w-3.5 h-3.5 ${actionLoading ? "animate-spin" : ""}`} />
+                {actionLoading ? "Executing 8 Steps..." : "Run Agent: Prepare Action Plan"}
+              </button>
+            </div>
+          </div>
+
+          {/* Plans List */}
+          {loading ? (
+            <div className="text-center py-10 text-xs text-muted-foreground">Loading action plans...</div>
+          ) : plans.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-10 text-center text-muted-foreground text-xs space-y-3">
+              <Compass className="w-10 h-10 mx-auto text-indigo-400/50" />
+              <p className="font-semibold text-foreground">No Action Plans Generated Yet</p>
+              <p className="text-[11px] max-w-md mx-auto">
+                Click "Run Agent: Prepare Action Plan" to trigger the multi-step sequencer. The agent will analyze TreeSHAP
+                factors, evaluate catalogue eligibility, link policy citations, and present a draft for your review.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">
           {plans.map((plan) => (
             <div key={plan.id} className="rounded-xl border border-border bg-card p-5 space-y-4">
               {/* Plan Header */}
@@ -556,6 +581,8 @@ export function ActionPlanPanel({
             ) : null}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

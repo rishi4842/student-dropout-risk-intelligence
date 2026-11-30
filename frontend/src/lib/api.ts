@@ -530,6 +530,7 @@ export async function validateImportCsv(file: File): Promise<ImportValidationRes
   formData.append("file", file);
   const res = await fetch(`${API_BASE}/api/imports/validate`, {
     method: "POST",
+    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -544,6 +545,7 @@ export async function uploadImportCsv(file: File): Promise<ImportBatchRecord> {
   formData.append("file", file);
   const res = await fetch(`${API_BASE}/api/imports/upload`, {
     method: "POST",
+    credentials: "include",
     body: formData,
   });
   if (!res.ok) {
@@ -554,19 +556,25 @@ export async function uploadImportCsv(file: File): Promise<ImportBatchRecord> {
 }
 
 export async function listImportBatches(): Promise<ImportBatchRecord[]> {
-  const res = await fetch(`${API_BASE}/api/imports/batches`);
+  const res = await fetch(`${API_BASE}/api/imports/batches`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load historical import batches");
   return res.json();
 }
 
 export async function fetchFairnessReport(tag: string = "early"): Promise<FairnessReportResponse> {
-  const res = await fetch(`${API_BASE}/api/governance/fairness?tag=${tag}`);
+  const res = await fetch(`${API_BASE}/api/governance/fairness?tag=${tag}`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load subgroup fairness report");
   return res.json();
 }
 
 export async function listAdminUsers(): Promise<User[]> {
-  const res = await fetch(`${API_BASE}/api/admin/users`);
+  const res = await fetch(`${API_BASE}/api/admin/users`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to list staff accounts");
   return res.json();
 }
@@ -579,6 +587,7 @@ export async function createAdminUser(data: {
 }): Promise<User> {
   const res = await fetch(`${API_BASE}/api/admin/users`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -592,6 +601,7 @@ export async function createAdminUser(data: {
 export async function toggleUserActive(userId: number): Promise<User> {
   const res = await fetch(`${API_BASE}/api/admin/users/${userId}/toggle-active`, {
     method: "POST",
+    credentials: "include",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -601,13 +611,17 @@ export async function toggleUserActive(userId: number): Promise<User> {
 }
 
 export async function fetchAdvisorsWithCaseload(): Promise<AdvisorCaseloadItem[]> {
-  const res = await fetch(`${API_BASE}/api/admin/advisors`);
+  const res = await fetch(`${API_BASE}/api/admin/advisors`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to fetch advisor caseloads");
   return res.json();
 }
 
 export async function fetchAuditLogs(limit: number = 100): Promise<AuditLogRecord[]> {
-  const res = await fetch(`${API_BASE}/api/admin/audit-log?limit=${limit}`);
+  const res = await fetch(`${API_BASE}/api/admin/audit-log?limit=${limit}`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to fetch audit log trail");
   return res.json();
 }
@@ -662,7 +676,7 @@ export async function fetchKnowledgeDocuments(category?: string): Promise<Docume
   const url = category && category !== "all"
     ? `${API_BASE}/api/knowledge/documents?category=${category}`
     : `${API_BASE}/api/knowledge/documents`;
-  const res = await fetch(url);
+  const res = await fetch(url, { credentials: "include" });
   if (!res.ok) throw new Error("Failed to load knowledge base documents");
   return res.json();
 }
@@ -677,7 +691,7 @@ export async function searchKnowledgePolicies(
   if (category && category !== "all") {
     url += `&category=${encodeURIComponent(category)}`;
   }
-  const res = await fetch(url);
+  const res = await fetch(url, { credentials: "include" });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Knowledge search failed");
@@ -696,6 +710,7 @@ export async function createKnowledgeDocument(data: {
 }): Promise<DocumentItem> {
   const res = await fetch(`${API_BASE}/api/knowledge/documents`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -709,6 +724,7 @@ export async function createKnowledgeDocument(data: {
 export async function publishDocumentVersion(versionId: number): Promise<{ status: string }> {
   const res = await fetch(`${API_BASE}/api/knowledge/versions/${versionId}/publish`, {
     method: "POST",
+    credentials: "include",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -750,6 +766,7 @@ export interface LLMRunItem {
 export async function generateStudentAISummary(studentId: number, focusArea?: string): Promise<AIGenerationResponse> {
   const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/summary`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ focus_area: focusArea || null }),
   });
@@ -763,6 +780,7 @@ export async function generateStudentAISummary(studentId: number, focusArea?: st
 export async function generateStudentOutreachDraft(studentId: number, channel?: string): Promise<AIGenerationResponse> {
   const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/draft-message`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ channel: channel || "email" }),
   });
@@ -776,6 +794,7 @@ export async function generateStudentOutreachDraft(studentId: number, channel?: 
 export async function explainStudentIntervention(studentId: number, interventionTitle: string): Promise<AIGenerationResponse> {
   const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/explain-intervention`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ intervention_title: interventionTitle }),
   });
@@ -789,6 +808,7 @@ export async function explainStudentIntervention(studentId: number, intervention
 export async function askStudentAICaseQuestion(studentId: number, question: string): Promise<AIGenerationResponse> {
   const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/ask`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),
   });
@@ -800,7 +820,9 @@ export async function askStudentAICaseQuestion(studentId: number, question: stri
 }
 
 export async function fetchStudentLLMRuns(studentId: number): Promise<LLMRunItem[]> {
-  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/runs`);
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/ai/runs`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load AI audit log");
   return res.json();
 }
@@ -862,6 +884,7 @@ export interface AgentRunDetail {
 export async function prepareStudentActionPlan(studentId: number): Promise<any> {
   const res = await fetch(`${API_BASE}/api/students/${studentId}/agent/prepare-plan`, {
     method: "POST",
+    credentials: "include",
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -871,13 +894,17 @@ export async function prepareStudentActionPlan(studentId: number): Promise<any> 
 }
 
 export async function fetchStudentActionPlans(studentId: number): Promise<ActionPlanDetail[]> {
-  const res = await fetch(`${API_BASE}/api/students/${studentId}/agent/action-plans`);
+  const res = await fetch(`${API_BASE}/api/students/${studentId}/agent/action-plans`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load student action plans");
   return res.json();
 }
 
 export async function fetchAgentRunTrace(runId: number): Promise<AgentRunDetail> {
-  const res = await fetch(`${API_BASE}/api/agent/runs/${runId}`);
+  const res = await fetch(`${API_BASE}/api/agent/runs/${runId}`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load agent run trace");
   return res.json();
 }
@@ -890,6 +917,7 @@ export async function reviewActionPlan(
 ): Promise<any> {
   const res = await fetch(`${API_BASE}/api/action-plans/${planId}/review`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       decision,
@@ -986,25 +1014,33 @@ export interface DistributionDriftResponse {
 }
 
 export async function fetchInterventionEfficacy(): Promise<InterventionEfficacyResponse> {
-  const res = await fetch(`${API_BASE}/api/analytics/outcomes`);
+  const res = await fetch(`${API_BASE}/api/analytics/outcomes`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load intervention outcomes analytics");
   return res.json();
 }
 
 export async function fetchWorkflowVelocity(): Promise<WorkflowVelocityResponse> {
-  const res = await fetch(`${API_BASE}/api/analytics/workflow`);
+  const res = await fetch(`${API_BASE}/api/analytics/workflow`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load advisor workflow velocity");
   return res.json();
 }
 
 export async function fetchSubgroupMonitoring(): Promise<SubgroupMonitoringResponse> {
-  const res = await fetch(`${API_BASE}/api/analytics/subgroups`);
+  const res = await fetch(`${API_BASE}/api/analytics/subgroups`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load subgroup equity monitoring");
   return res.json();
 }
 
 export async function fetchDistributionDrift(): Promise<DistributionDriftResponse> {
-  const res = await fetch(`${API_BASE}/api/analytics/drift`);
+  const res = await fetch(`${API_BASE}/api/analytics/drift`, {
+    credentials: "include",
+  });
   if (!res.ok) throw new Error("Failed to load distribution drift metrics");
   return res.json();
 }
