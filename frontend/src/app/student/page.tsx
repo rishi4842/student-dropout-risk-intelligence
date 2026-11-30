@@ -62,6 +62,9 @@ export default function StudentDeepDivePage() {
           setActiveTab("workflow");
           fetchStudentDetails(parsed, tag)
             .then((data) => {
+              if (data?.student?.student_ref) {
+                setStudentRef(data.student.student_ref);
+              }
               if (data?.features) {
                 setStudentValues(data.features);
               }
