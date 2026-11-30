@@ -236,3 +236,65 @@ def test_logout_session_revocation():
     # Verify session revoked
     me_after = session_client.get("/api/auth/me")
     assert me_after.status_code == 401
+
+
+def test_demo_advisor_caseload_authorization():
+    """Verify demo advisor1 has legitimate caseload access to DEMO-TEST-0001 (student id: 1)
+    across all student workflow endpoints, while an unassigned advisor is strictly blocked (403).
+    """
+    from backend.db.session import SessionLocal
+    from backend.db.seed import ensure_demo_staff_and_caseload
+    db = SessionLocal()
+    try:
+        ensure_demo_staff_and_caseload(db)
+    finally:
+        db.close()
+
+    # 1. Login as demo advisor1
+    adv1_client = TestClient(app)
+    login_res = adv1_client.post("/api/auth/login", json={"username": "advisor1", "password": "advisor123"})
+    assert login_res.status_code == 200, f"Advisor login failed: {login_res.text}"
+    assert login_res.json()["username"] == "advisor1"
+
+    # 2. Access student 1 (DEMO-TEST-0001) details -> 200 OK
+    res_student = adv1_client.get("/api/students/1")
+    assert res_student.status_code == 200
+    assert res_student.json()["student"]["id"] == 1
+
+    # 3. Access student 1 recommendations & action plans -> 200 OK
+    res_recs = adv1_client.get("/api/students/1/recommendations")
+    assert res_recs.status_code == 200
+    res_plans = adv1_client.get("/api/students/1/agent/action-plans")
+    assert res_plans.status_code == 200
+
+    # 4. Access student 1 AI diagnostic brief -> 200 OK
+    res_ai = adv1_client.post("/api/students/1/ai/summary")
+    assert res_ai.status_code == 200
+    assert "output" in res_ai.json()
+
+    # 5. Prepare action plan -> 200 OK
+    res_prep = adv1_client.post("/api/students/1/agent/prepare-plan")
+    assert res_prep.status_code == 200
+    assert res_prep.json()["status"] == "pending_review"
+    assert res_prep.json()["action_plan_id"] is not None
+
+    # 6. Verify unassigned advisor (advisor_b_test) is strictly blocked -> 403 Forbidden
+    unassigned_client = TestClient(app)
+    unassigned_client.post("/api/auth/login", json={"username": "advisor_b_test", "password": "AdvisorSecret123!"})
+
+    res_unauth_student = unassigned_client.get("/api/students/1")
+    assert res_unauth_student.status_code == 403
+    assert "not in your assigned caseload" in res_unauth_student.json()["detail"]
+
+    res_unauth_plans = unassigned_client.get("/api/students/1/agent/action-plans")
+    assert res_unauth_plans.status_code == 403
+    assert "not in your assigned caseload" in res_unauth_plans.json()["detail"]
+
+    res_unauth_ai = unassigned_client.post("/api/students/1/ai/summary")
+    assert res_unauth_ai.status_code == 403
+    assert "not in your assigned caseload" in res_unauth_ai.json()["detail"]
+
+    res_unauth_prep = unassigned_client.post("/api/students/1/agent/prepare-plan")
+    assert res_unauth_prep.status_code == 403
+    assert "not in your assigned caseload" in res_unauth_prep.json()["detail"]
+

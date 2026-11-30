@@ -27,12 +27,26 @@ from backend.core import (CORS_ORIGINS, ENVIRONMENT, HOST, PORT, artifacts,
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Verify model integrity upon startup. Halts startup if tampering detected."""
+    """Verify model integrity and ensure demo staff and caseload assignments upon startup."""
     is_valid = verify_model_checksums()
     if is_valid:
         print("✓ All model checksums verified against models/checksums.sha256")
     else:
         raise RuntimeError("CRITICAL SECURITY ERROR: One or more model files failed SHA-256 integrity verification.")
+
+    # Ensure demo staff accounts and advisor1 caseload (DEMO-TEST-0001 through DEMO-TEST-0025) exist
+    try:
+        from backend.db.session import SessionLocal
+        from backend.db.seed import ensure_demo_staff_and_caseload
+        db = SessionLocal()
+        try:
+            ensure_demo_staff_and_caseload(db)
+            print("✓ Verified demo staff accounts and caseload assignments (advisor1 -> students 1-25)")
+        finally:
+            db.close()
+    except Exception as exc:
+        print(f"Warning: Caseload verification on startup encountered non-fatal error: {exc}")
+
     yield
 
 

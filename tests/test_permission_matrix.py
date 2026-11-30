@@ -60,8 +60,14 @@ def matrix_data():
                 db.query(Review).filter(Review.recommendation_id == rec.id).delete()
             db.query(Recommendation).filter(Recommendation.student_id == sid).delete()
             db.query(CaseNote).filter(CaseNote.student_id == sid).delete()
-            db.query(StudentAdvisorAssignment).filter(StudentAdvisorAssignment.student_id == sid).delete()
-            db.query(StudentCounselorReferral).filter(StudentCounselorReferral.student_id == sid).delete()
+            db.query(StudentAdvisorAssignment).filter(
+                StudentAdvisorAssignment.student_id == sid,
+                StudentAdvisorAssignment.advisor_user_id.in_([adv1_id, adv2_id])
+            ).delete()
+            db.query(StudentCounselorReferral).filter(
+                StudentCounselorReferral.student_id == sid,
+                StudentCounselorReferral.counselor_user_id == coun1_id
+            ).delete()
 
         # Student 1 assigned to adv1; referred to coun1
         db.add(StudentAdvisorAssignment(student_id=s1.id, advisor_user_id=adv1_id))

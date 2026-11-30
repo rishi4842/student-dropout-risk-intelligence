@@ -55,9 +55,10 @@ def setup_agent_data():
         s1 = students[0]
         s2 = students[1]
 
-        # Assign s1 to advisor1 ONLY
+        # Assign s1 to advisor1 ONLY (without wiping system/demo advisor assignments)
         db.query(StudentAdvisorAssignment).filter(
-            StudentAdvisorAssignment.student_id == s1.id
+            StudentAdvisorAssignment.student_id == s1.id,
+            StudentAdvisorAssignment.advisor_user_id.in_([advisor1.id, advisor2.id])
         ).delete()
         assignment = StudentAdvisorAssignment(student_id=s1.id, advisor_user_id=advisor1.id)
         db.add(assignment)
