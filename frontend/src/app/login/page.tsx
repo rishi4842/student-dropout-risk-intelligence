@@ -9,7 +9,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [username, setUsername] = useState("advisor1");
-  const [password, setPassword] = useState("AdvisorPass123!");
+  const [password, setPassword] = useState("advisor123");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -107,7 +107,7 @@ export default function LoginPage() {
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => setPreset("advisor1", "AdvisorPass123!")}
+              onClick={() => setPreset("advisor1", "advisor123")}
               className="text-left p-2 rounded-lg border border-border bg-muted/40 hover:bg-muted text-[11px] transition-colors"
             >
               <div className="font-semibold text-foreground">Advisor</div>
@@ -115,7 +115,7 @@ export default function LoginPage() {
             </button>
             <button
               type="button"
-              onClick={() => setPreset("counselor1", "CounselorPass123!")}
+              onClick={() => setPreset("counselor1", "counselor123")}
               className="text-left p-2 rounded-lg border border-border bg-muted/40 hover:bg-muted text-[11px] transition-colors"
             >
               <div className="font-semibold text-foreground">Counselor</div>
@@ -123,7 +123,7 @@ export default function LoginPage() {
             </button>
             <button
               type="button"
-              onClick={() => setPreset("admin", "AdminPass123!")}
+              onClick={() => setPreset("admin", "admin123")}
               className="text-left p-2 rounded-lg border border-border bg-muted/40 hover:bg-muted text-[11px] transition-colors"
             >
               <div className="font-semibold text-foreground">Admin</div>

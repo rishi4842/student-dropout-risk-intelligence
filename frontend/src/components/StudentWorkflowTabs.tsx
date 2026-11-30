@@ -270,51 +270,31 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
 
   return (
     <div className="space-y-6">
+      {/* Institutional Governance Banner */}
+      <div className="p-3.5 rounded-xl border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="flex items-start sm:items-center gap-2.5">
+          <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+          <span className="text-muted-foreground leading-relaxed">
+            <strong className="text-foreground">Human-in-the-Loop Decision Support:</strong> AI diagnostic briefs and multi-step action plans are advisory drafts. Formal interventions require explicit written advisor authorization.
+          </span>
+        </div>
+        <span className="self-start sm:self-auto px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
+          Advisor Review Gate Active
+        </span>
+      </div>
+
       {/* Workflow Navigation Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setActiveTab("recommendations")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "recommendations"
-              ? "bg-blue-600 text-white shadow-sm"
+            onClick={() => setActiveTab("action_plans")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "action_plans"
+              ? "bg-indigo-600 text-white shadow-sm"
               : "border border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
           >
-            <Clock className="w-3.5 h-3.5" />
-            Recommendations & Review ({recommendations.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab("interventions")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "interventions"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "border border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Interventions & Outcomes ({interventions.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab("notes")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "notes"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "border border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            Case Notes ({caseNotes.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab("policies")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "policies"
-              ? "bg-blue-600 text-white shadow-sm"
-              : "border border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            Policy Citations ({policyCitations.length})
+            <Compass className="w-3.5 h-3.5" />
+            AI Action Plans
           </button>
 
           <button
@@ -329,14 +309,47 @@ export function StudentWorkflowTabs({ studentId, studentRef, riskTier }: Props) 
           </button>
 
           <button
-            onClick={() => setActiveTab("action_plans")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "action_plans"
-              ? "bg-indigo-600 text-white shadow-sm"
+            onClick={() => setActiveTab("interventions")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "interventions"
+              ? "bg-blue-600 text-white shadow-sm"
               : "border border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
           >
-            <Compass className="w-3.5 h-3.5 text-indigo-400" />
-            Action Plans (Agent)
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Authorized Interventions ({interventions.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("recommendations")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "recommendations"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            Rule Recommendations ({recommendations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("policies")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "policies"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Policy Citations ({policyCitations.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("notes")}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${activeTab === "notes"
+              ? "bg-blue-600 text-white shadow-sm"
+              : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            Case Notes ({caseNotes.length})
           </button>
         </div>
 

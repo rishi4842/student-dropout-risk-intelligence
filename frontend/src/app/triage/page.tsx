@@ -70,6 +70,7 @@ export default function TriageQueuePage() {
 
   const highCount = students.filter((s) => s.tier === "High").length;
   const medCount = students.filter((s) => s.tier === "Medium").length;
+  const lowCount = students.filter((s) => s.tier === "Low").length;
   const pendingRecsCount = students.reduce((acc, s) => acc + s.pending_recommendations_count, 0);
   const activeInvsCount = students.reduce((acc, s) => acc + s.active_interventions_count, 0);
 
@@ -106,23 +107,37 @@ export default function TriageQueuePage() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl border border-border bg-card">
+        <button
+          onClick={() => setTierFilter(tierFilter === "High" ? "ALL" : "High")}
+          className={`p-4 rounded-xl border text-left transition-all ${
+            tierFilter === "High"
+              ? "border-red-500 bg-red-50/30 dark:bg-red-950/20 shadow-sm ring-1 ring-red-500"
+              : "border-border bg-card hover:border-red-300 dark:hover:border-red-800"
+          }`}
+        >
           <div className="flex items-center justify-between text-muted-foreground text-xs mb-1">
-            <span>High Risk Caseload</span>
+            <span className="font-medium text-foreground">High Risk Caseload</span>
             <ShieldAlert className="w-4 h-4 text-red-500" />
           </div>
           <div className="text-2xl font-bold text-red-600 dark:text-red-400">{highCount}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Urgent outreach within 7 days</div>
-        </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Click to isolate urgent cases</div>
+        </button>
 
-        <div className="p-4 rounded-xl border border-border bg-card">
+        <button
+          onClick={() => setTierFilter(tierFilter === "Medium" ? "ALL" : "Medium")}
+          className={`p-4 rounded-xl border text-left transition-all ${
+            tierFilter === "Medium"
+              ? "border-amber-500 bg-amber-50/30 dark:bg-amber-950/20 shadow-sm ring-1 ring-amber-500"
+              : "border-border bg-card hover:border-amber-300 dark:hover:border-amber-800"
+          }`}
+        >
           <div className="flex items-center justify-between text-muted-foreground text-xs mb-1">
-            <span>Medium Risk</span>
+            <span className="font-medium text-foreground">Medium Risk</span>
             <AlertTriangle className="w-4 h-4 text-amber-500" />
           </div>
           <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">{medCount}</div>
-          <div className="text-[11px] text-muted-foreground mt-0.5">Monitoring & academic check-in</div>
-        </div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Click to isolate watch cases</div>
+        </button>
 
         <div className="p-4 rounded-xl border border-border bg-card">
           <div className="flex items-center justify-between text-muted-foreground text-xs mb-1">
@@ -159,20 +174,25 @@ export default function TriageQueuePage() {
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Filter className="w-3.5 h-3.5" />
-            Tier:
+            Filter:
           </span>
           <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border">
-            {["ALL", "High", "Medium", "Low"].map((tier) => (
+            {[
+              { id: "ALL", label: `All (${students.length})` },
+              { id: "High", label: `High (${highCount})` },
+              { id: "Medium", label: `Medium (${medCount})` },
+              { id: "Low", label: `Low (${lowCount})` },
+            ].map((tier) => (
               <button
-                key={tier}
-                onClick={() => setTierFilter(tier)}
+                key={tier.id}
+                onClick={() => setTierFilter(tier.id)}
                 className={`px-2.5 py-1 text-xs rounded font-medium transition-colors ${
-                  tierFilter === tier
-                    ? "bg-card text-foreground shadow-sm"
+                  tierFilter === tier.id
+                    ? "bg-card text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {tier}
+                {tier.label}
               </button>
             ))}
           </div>

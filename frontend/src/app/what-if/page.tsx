@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { simulateIntervention, SimulateResponse } from "@/lib/api";
+import { simulateIntervention, fetchStudentDetails, SimulateResponse } from "@/lib/api";
 import { formatPercent, getTierColor } from "@/lib/utils";
 import { useStudent } from "@/context/StudentContext";
 import {
@@ -10,6 +11,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
+  ArrowLeft,
 } from "lucide-react";
 import {
   BarChart,
@@ -23,12 +25,37 @@ import {
 } from "recharts";
 
 export default function WhatIfPage() {
-  const { tag, studentValues, selectedPersona } = useStudent();
+  const { tag, studentValues, setStudentValues, selectedPersona } = useStudent();
   const [tutoringBoost, setTutoringBoost] = useState<number>(2);
   const [grantRelief, setGrantRelief] = useState<boolean>(true);
   const [gradeBoost, setGradeBoost] = useState<number>(1.5);
   const [simResult, setSimResult] = useState<SimulateResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [studentId, setStudentId] = useState<number | null>(null);
+  const [studentRef, setStudentRef] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const idParam = params.get("id");
+      if (idParam) {
+        const parsed = parseInt(idParam, 10);
+        if (!isNaN(parsed)) {
+          setStudentId(parsed);
+          fetchStudentDetails(parsed, tag)
+            .then((data) => {
+              if (data?.student?.student_ref) {
+                setStudentRef(data.student.student_ref);
+              }
+              if (data?.features) {
+                setStudentValues(data.features);
+              }
+            })
+            .catch((e) => console.error("What-If student load error:", e));
+        }
+      }
+    }
+  }, [tag]);
 
   const baseEnrolled = Number(studentValues?.["Curricular units 1st sem (enrolled)"] ?? 0);
   const baseApproved = Number(studentValues?.["Curricular units 1st sem (approved)"] ?? 0);
@@ -83,9 +110,20 @@ export default function WhatIfPage() {
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
+          {studentId && (
+            <div className="mb-2">
+              <Link
+                href={`/student?id=${studentId}`}
+                className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Return to Student Profile ({studentRef || `Student #${studentId}`})
+              </Link>
+            </div>
+          )}
           <h1 className="text-2xl font-semibold tracking-tight">What-If Intervention Simulator</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Simulate academic tutoring, emergency hardship grants, and grade recovery for the currently selected student ({selectedPersona}).
+            Simulate academic tutoring, emergency hardship grants, and grade recovery for {studentRef ? <strong className="text-foreground">{studentRef}</strong> : selectedPersona}.
           </p>
         </div>
         <span className="text-xs font-mono text-muted-foreground">

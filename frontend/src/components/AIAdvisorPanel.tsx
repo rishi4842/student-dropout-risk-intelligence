@@ -170,7 +170,7 @@ export function AIAdvisorPanel({ studentId, studentRef, riskTier, onNoteCreated 
             <h4 className="text-sm font-semibold text-purple-300 flex items-center gap-2">
               GenAI Decision-Support Assistant — Advisor Review Gate Required
               <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                Phase 8 Live
+                PROTECTED DEMOGRAPHIC FIREWALL ACTIVE
               </span>
             </h4>
             <p className="text-xs text-muted-foreground leading-relaxed">

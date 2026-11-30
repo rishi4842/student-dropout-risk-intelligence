@@ -16,7 +16,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const BASE_NAV_ITEMS = [
   { href: "/triage", label: "Triage Queue" },
-  { href: "/student", label: "Risk Assessment" },
+  { href: "/student", label: "Student Profile" },
   { href: "/", label: "Cohort Overview" },
   { href: "/what-if", label: "What-If Lab" },
   { href: "/batch", label: "Batch Triage" },

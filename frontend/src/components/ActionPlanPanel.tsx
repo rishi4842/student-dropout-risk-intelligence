@@ -162,7 +162,7 @@ export function ActionPlanPanel({
             <h4 className="text-sm font-semibold text-indigo-300 flex items-center gap-2">
               Controlled Multi-Step Agent Orchestrator — Human Review Gate
               <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                Phase 9 Live
+                GOVERNANCE VERIFIED · 8-STEP SEQUENCER
               </span>
             </h4>
             <p className="text-xs text-muted-foreground leading-relaxed">

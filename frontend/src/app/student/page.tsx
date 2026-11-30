@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   fetchRandomStudent,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/api";
 import { formatPercent, getTierColor } from "@/lib/utils";
 import { useStudent } from "@/context/StudentContext";
-import { RefreshCw, BarChart3, Sliders, Clock } from "lucide-react";
+import { RefreshCw, BarChart3, Sliders, Clock, SlidersHorizontal } from "lucide-react";
 import { StudentWorkflowTabs } from "@/components/StudentWorkflowTabs";
 import {
   BarChart,
@@ -241,19 +242,23 @@ export default function StudentDeepDivePage() {
             </p>
             <div className="mt-2.5 text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>
-                Student: <strong className="text-foreground">{selectedPersona}</strong>
+                Student: <strong className="text-foreground">{studentRef || selectedPersona}</strong>
               </span>
               <span>·</span>
               <span>{courseName}</span>
               <span>·</span>
               <span>Age {age}</span>
               <span>·</span>
-              <span>{tag === "early" ? "Semester 1" : "Semesters 1 & 2"}</span>
+              <span>{tag === "early" ? "Semester 1 (Early Warning)" : "Semesters 1 & 2 (Full)"}</span>
+              <span>·</span>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${prediction.tier === "High" ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-200 dark:border-red-900" : prediction.tier === "Medium" ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-900" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900"}`}>
+                {prediction.tier} Risk ({formatPercent(prediction.risk)})
+              </span>
               {targetLabel && (
                 <>
                   <span>·</span>
                   <span className="text-blue-600 dark:text-blue-400 font-medium">
-                    Recorded: {targetLabel}
+                    Historical Record: {targetLabel}
                   </span>
                 </>
               )}
@@ -373,6 +378,14 @@ export default function StudentDeepDivePage() {
               </div>
             )}
           </div>
+
+          <Link
+            href={`/what-if?id=${studentId}`}
+            className="px-3 py-1.5 text-xs font-medium rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 hover:bg-purple-100 dark:hover:bg-purple-900 inline-flex items-center gap-1.5 transition-colors"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+            Simulate What-If
+          </Link>
         </div>
       </div>
 

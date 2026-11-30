@@ -57,7 +57,7 @@ export default function OverviewPage() {
 
   const handleInspect = (student: OverviewResponse["priority_students"][0]) => {
     selectStudentFromOverview(student.values, `${student.actual_outcome} (Holdout ID #${student.id})`);
-    router.push("/student");
+    router.push(`/student?id=${student.id}`);
   };
 
   const total = overview.n_test || 1;
