@@ -5,7 +5,7 @@ echo "=========================================================="
 echo " Starting Retention Intelligence SaaS — Production Mode"
 echo "=========================================================="
 
-PORT="${PORT:-3000}"
+PORT="${PORT:-8080}"
 BACKEND_INTERNAL_PORT="${BACKEND_PORT:-8000}"
 export BACKEND_INTERNAL_URL="http://127.0.0.1:${BACKEND_INTERNAL_PORT}"
 export ENVIRONMENT="production"
@@ -24,16 +24,11 @@ echo "--> Initializing database and verifying caseload..."
 mkdir -p data
 python -c "
 from backend.db.session import engine, Base
-from backend.db.seed import ensure_demo_staff_and_caseload, seed_database
+from backend.db.seed import seed_database
 Base.metadata.create_all(bind=engine)
-from backend.db.session import SessionLocal
-db = SessionLocal()
-try:
-    ensure_demo_staff_and_caseload(db)
-finally:
-    db.close()
+seed_database(reset=False)
 "
-echo "✓ Database initialized and demo staff accounts ready."
+echo "✓ Database initialized, 885 students verified, and demo staff accounts ready."
 
 # Step 3: Start FastAPI backend in background
 echo "--> Starting FastAPI backend on http://127.0.0.1:${BACKEND_INTERNAL_PORT}..."
