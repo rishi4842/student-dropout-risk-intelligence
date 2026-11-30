@@ -40,10 +40,11 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt
 
-# Copy backend application, data, models, and scripts
+# Copy backend application, data, models, reports, and scripts
 COPY backend/ backend/
 COPY src/ src/
 COPY models/ models/
+COPY reports/ reports/
 COPY data/ data/
 COPY scripts/ scripts/
 COPY alembic.ini ./
