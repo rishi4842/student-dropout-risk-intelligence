@@ -1,0 +1,42 @@
+{
+  "early": {
+    "model": "xgboost_early",
+    "threshold": 0.16,
+    "p_raw_mean": 0.3153758943080902,
+    "p_raw_std": 0.33632761240005493,
+    "p_raw_min": 0.008224491961300373,
+    "p_raw_max": 0.9982367753982544,
+    "risk_mean": 0.3196135550695682,
+    "risk_std": 0.34442396734423797,
+    "risk_min": 0.006666166334350954,
+    "risk_max": 0.9989369278163036,
+    "tier_distribution": {
+      "Low": 2380,
+      "High": 1178,
+      "Medium": 866
+    },
+    "high_risk_count": 1178,
+    "medium_risk_count": 866,
+    "low_risk_count": 2380
+  },
+  "full": {
+    "model": "xgboost_full",
+    "threshold": 0.18,
+    "p_raw_mean": 0.31362318992614746,
+    "p_raw_std": 0.3558570146560669,
+    "p_raw_min": 0.004343747161328793,
+    "p_raw_max": 0.9986273050308228,
+    "risk_mean": 0.3201326500538268,
+    "risk_std": 0.3598458515826914,
+    "risk_min": 0.004104271781673508,
+    "risk_max": 0.9989702031654237,
+    "tier_distribution": {
+      "Low": 2611,
+      "High": 1222,
+      "Medium": 591
+    },
+    "high_risk_count": 1222,
+    "medium_risk_count": 591,
+    "low_risk_count": 2611
+  }
+}

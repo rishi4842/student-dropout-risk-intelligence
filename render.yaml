@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: retention-intelligence-saas
+    runtime: docker
+    dockerfilePath: Dockerfile
+    plan: starter
+    region: oregon
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: BACKEND_INTERNAL_URL
+        value: http://127.0.0.1:8000
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
